@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS streams(id INTEGER PRIMARY KEY, login TEXT, start TEX
   peak_viewers INTEGER, other_game INTEGER, messages INTEGER, human INTEGER, bot INTEGER, streamer INTEGER, shared INTEGER,
   chatters INTEGER, chatters_hour REAL, top10 INTEGER, once INTEGER, subs INTEGER, repeated INTEGER, commands INTEGER, bots TEXT, gap_hours INTEGER);
 """
+# Added later, so older databases get them too: people per minute, what they wrote, and subs, bits, raids and timeouts
+EXTRA = dict(chatters_min='REAL', busiest_min='INTEGER', quiet_min='INTEGER', stayed='INTEGER', first_time='INTEGER', vips='INTEGER', mods='INTEGER',
+             replies='INTEGER', emote_only='INTEGER', chars='INTEGER', bits='INTEGER', new_subs='INTEGER', gifts='INTEGER', raids='INTEGER',
+             raiders='INTEGER', timeouts='INTEGER')
 LINE = re.compile(r'^@(\S+) :([^! ]+)!\S+ PRIVMSG #\S+ :(.*)$')
 
 
@@ -53,8 +57,8 @@ def bot_names():
     return {l.split('#')[0].strip().lower() for l in BOTFILE.read_text(encoding='utf8').splitlines()} - {''}
 
 
-def messages(path):
-    """Chat messages in one saved log: (time in ms, login, text, badges, mirrored from another channel)."""
+def messages(path, full=False):
+    """Chat messages in one saved log: (time in ms, login, text, badges, mirrored from another channel[, all tags])."""
     with gzip.open(path, 'rt', encoding='utf8', errors='replace') as f:
         for line in f:
             m = LINE.match(line.rstrip('\r\n'))
@@ -63,7 +67,29 @@ def messages(path):
             tags = dict(p.partition('=')[::2] for p in m[1].split(';'))
             source = tags.get('source-room-id')
             yield (int(tags['tmi-sent-ts']), m[2].lower(), m[3].strip(), tags.get('badges', '') + ',' + tags.get('source-badges', ''),
-                   bool(source and source != tags.get('room-id')))
+                   bool(source and source != tags.get('room-id'))) + ((tags,) if full else ())
+
+
+def notices(path):
+    """Subs, gifts, raids and timeouts in one saved log, without those mirrored from another channel."""
+    n = collections.Counter()
+    with gzip.open(path, 'rt', encoding='utf8', errors='replace') as f:
+        for line in f:
+            head, _, rest = line.partition(' ')
+            kind = rest.split(' ', 2)[1:2]
+            if kind == ['CLEARCHAT']:
+                n['timeouts'] += 'target-user-id=' in head
+            elif kind == ['USERNOTICE']:
+                tags = dict(p.partition('=')[::2] for p in head[1:].split(';'))
+                if tags.get('source-room-id') not in (None, '', tags.get('room-id')):
+                    continue
+                what = tags.get('msg-id')
+                n['new_subs'] += what in ('sub', 'resub')
+                n['gifts'] += what == 'subgift'
+                if what == 'raid':
+                    n['raids'] += 1
+                    n['raiders'] += int(tags.get('msg-param-viewerCount') or 0)
+    return {k: n[k] for k in ('new_subs', 'gifts', 'raids', 'raiders', 'timeouts')}
 
 
 def empty_hours(path, start, minutes):
@@ -102,9 +128,10 @@ def fetch_log(path, login, start, end, minutes):
 
 def count(path, login, start, minutes, bots):
     n, people, seen_bots, texts, everyone = (collections.Counter() for _ in range(5))
-    hours, subs, active = {}, set(), set()
+    hours, mins, span, subs, active = {}, {}, {}, set(), set()
+    first, vips, mods, per_min = set(), set(), set(), collections.Counter()
     t0 = dt.datetime.fromisoformat(start.replace('Z', '+00:00')).timestamp() * 1000
-    for ts, who, text, badges, mirrored in messages(path):
+    for ts, who, text, badges, mirrored, tags in messages(path, True):
         if mirrored:
             n['shared'] += 1
             active.add(int((ts - t0) // 3600000))
@@ -125,11 +152,38 @@ def count(path, login, start, minutes, bots):
             hours.setdefault(int((ts - t0) // 3600000), set()).add(who)
             if 'subscriber/' in badges or 'founder/' in badges:
                 subs.add(who)
+            minute = int((ts - t0) // 60000)
+            mins.setdefault(minute, set()).add(who)
+            per_min[minute] += 1
+            span[who] = (min(ts, span.get(who, (ts,))[0]), max(ts, span.get(who, (0, ts))[1]))
+            n['replies'] += 'reply-parent-msg-id' in tags
+            n['emote_only'] += tags.get('emote-only') == '1'
+            n['chars'] += len(text)
+            n['bits'] += int(tags.get('bits') or 0)
+            if tags.get('first-msg') == '1':
+                first.add(who)
+            if 'vip/' in badges:
+                vips.add(who)
+            if 'moderator/' in badges:
+                mods.add(who)
     full = max(1, minutes // 60)      # whole hours only, so a short last hour doesn't drag the average down
     return [(w, c) for w, c in everyone.most_common() if c >= MIN_TOP], dict(messages=n['messages'], human=n['human'], bot=n['bot'], streamer=n['streamer'], shared=n['shared'],
                 chatters=len(people), chatters_hour=round(sum(len(hours.get(i, ())) for i in range(full)) / full, 2),
                 top10=sum(c for _, c in people.most_common(10)), once=sum(c == 1 for c in people.values()), subs=len(subs),
-                repeated=sum(c - 1 for c in texts.values()), commands=n['commands'], gap_hours=sum(h not in active for h in range(full)), bots=' '.join(b for b, _ in seen_bots.most_common()))
+                repeated=sum(c - 1 for c in texts.values()), commands=n['commands'], gap_hours=sum(h not in active for h in range(full)), bots=' '.join(b for b, _ in seen_bots.most_common()),
+                chatters_min=round(sum(len(mins.get(i, ())) for i in range(minutes)) / minutes, 3), busiest_min=max(per_min.values(), default=0),
+                quiet_min=sum(i not in mins for i in range(minutes)), stayed=sum(b - a >= 3600000 for a, b in span.values()),
+                first_time=len(first), vips=len(vips), mods=len(mods), **{k: n[k] for k in ('replies', 'emote_only', 'chars', 'bits')}, **notices(path))
+
+
+def open_db(path):
+    db = sqlite3.connect(path)
+    db.executescript(SCHEMA)
+    have = {c[1] for c in db.execute('PRAGMA table_info(streams)')}
+    for name, kind in EXTRA.items():
+        if name not in have:
+            db.execute(f'ALTER TABLE streams ADD COLUMN {name} {kind}')
+    return db
 
 
 def save(db, row):
@@ -287,8 +341,7 @@ if __name__ == '__main__':
     if a.candidates:
         candidates()
     else:
-        db = sqlite3.connect(DB)
-        db.executescript(SCHEMA)
+        db = open_db(DB)
         recount(db) if a.recount else update(db, a.days, a.since)
         db.commit()
         db.execute('VACUUM')

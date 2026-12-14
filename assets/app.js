@@ -6,7 +6,7 @@ const C=[['n','Channel',r=>E(r.n)],
 ['v','Avg viewers',r=>n0(r.v),'Time-weighted average across the streams in the selected dates.'],
 ['c','Chats/min',r=>f1(r.c),'Every message typed in the channel, including bots and the streamer.'],
 ['h','Human chats/min',r=>f1(r.h),'The same, with chat bots and the streamer’s own messages removed.'],
-['chg','Change',r=>sg(r.chg),'How far chat drops once bots and the streamer are removed.'],
+['chg','Change without bots',r=>sg(r.chg),'How far chat drops once bots and the streamer are removed.'],
 ['u','Unique chatters',r=>n0(r.u),'Different people who typed at least once in a stream, on average. Over a long stream this can pass the average viewer count, because viewers come and go.'],
 ['uh','Unique chatters per hour',r=>n0(r.uh),'Different people who typed in a given hour, averaged over the stream. Fairer than the per-stream count, which grows with stream length.'],
 ['uv','Hourly chatters as % of viewers',r=>pc(r.uv),'Unique chatters per hour divided by average viewers. Inflated viewers push this down.'],
@@ -26,24 +26,61 @@ const C=[['n','Channel',r=>E(r.n)],
 ['p','Peak viewers',r=>n0(r.p),'Highest viewer count in the selected dates.'],
 ['fol','Followers',r=>n0(r.fol)],
 ['hrs','Hours streamed',r=>n0(r.hrs),'Hours in the streams counted here.'],
-['ns','Streams',r=>r.ns]];
-let R=[],S=[],CH={},F,from='',to='',month,key='v',dir=-1,full=false,near,who='',m='uh',vis=[];
+['ns','Streams',r=>r.ns,'VRChat streams counted here.'],
+['um','Unique chatters/min',r=>f1(r.um),'Different people who typed in a given minute, averaged over every minute of the stream.'],
+['um100','Unique chatters/min per 100 viewers',r=>r.um100.toFixed(1),'The same, scaled to audience size. Inflated viewers push this down.'],
+['ul','Chatters per stream hour',r=>f1(r.ul),'All unique chatters in a stream divided by its length in hours.'],
+['pr','Peak vs average',r=>r.pr.toFixed(1)+'×','Highest viewer count divided by the average. Big raids raise it.'],
+['vh','Viewer hours',r=>n0(r.vh),'Average viewers times hours streamed.'],
+['vf','Viewers as % of followers',r=>pc(r.vf),'Average viewers divided by followers. Very high means many more people watch than follow.'],
+['pk','Busiest minute',r=>n0(r.pk),'Most human messages in any single minute.'],
+['quiet','Silent minutes',r=>pc(r.quiet),'Share of minutes in which no human typed anything.'],
+['msgs','Total messages',r=>n0(r.msgs),'Every message in the selected dates, including bots and the streamer.'],
+['hm','Human messages',r=>n0(r.hm),'Messages in the selected dates without bots and the streamer.'],
+['stay','Stayed over an hour',r=>pc(r.stay),'Share of chatters whose first and last message in a stream are at least an hour apart.'],
+['first','First-time chatters',r=>pc(r.first),'Share of chatters who had never typed in this channel before, as marked by Twitch.'],
+['fs','First-timers per stream',r=>f1(r.fs),'People typing in this channel for the first time ever, averaged per stream.'],
+['vip','VIPs chatting',r=>f1(r.vip),'VIPs who typed, averaged per stream.'],
+['mod','Mods chatting',r=>f1(r.mod),'Human moderators who typed, averaged per stream.'],
+['rep','Replies',r=>pc(r.rep),'Share of human messages sent as a reply to someone.'],
+['emo','Emote-only messages',r=>pc(r.emo),'Share of human messages with nothing but Twitch emotes.'],
+['len','Message length',r=>n0(r.len),'Average characters in a human message.'],
+['subs','New and renewed subs/hour',r=>f1(r.subs),'Subs and resubs announced in chat per hour. Renewals nobody shares in chat don’t show up.'],
+['gifts','Gifted subs/hour',r=>f1(r.gifts),'Subs given to other people per hour.'],
+['bits','Bits/hour',r=>n0(r.bits),'Bits cheered in chat per hour.'],
+['raids','Raids received',r=>n0(r.raids),'Raids that arrived during these streams.'],
+['raiders','Viewers from raids',r=>n0(r.raiders),'Viewers those raids brought in all together. Raids lift the viewer count without lifting chat for long.'],
+['to','Timeouts and bans',r=>n0(r.to),'People timed out or banned during these streams.'],
+['slen','Stream length',r=>r.slen.toFixed(1)+' h','Average length of a stream.'],
+['lang','Language',r=>E(r.lang)],
+['lastd','Last stream',r=>nice(r.lastd),'Most recent stream in the selected dates.']];
+// columns in table order; the headings double as jump buttons over the table
+const G=[['Main','v um c h u h100 um100 chg bot self xu pat'],['Viewers','p pr cv vh fol vf'],['Chat speed','xh pk quiet msgs hm'],['Chatters','uh uv ul one first fs stay sub vip mod top mpc'],['Messages','rep emo len dup cmd'],['Support','subs gifts bits raids raiders to'],['Streams','ns hrs slen lastd lang']].map(([t,k])=>[t,k.split(' ').map(k=>C.find(c=>c[0]==k))]);
+const TEXT=['pat','lang','lastd'],PCT=['uv','top','one','sub','dup','cmd','bot','self','cv','vf','quiet','stay','first','rep','emo'],COLS=[C[0],...G.flatMap(g=>g[1])];
+let R=[],S=[],CH={},F,from='',to='',month,key='v',dir=-1,near,who='',m='uh',vis=[];
 const span=()=>from==first&&to==last?'':`${from}_${to}`,link=id=>'#'+id+(span()?'/'+span():'');
-const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('lang').value,mn=+$('min').value||0;
- vis=R.filter(r=>(r.n.toLowerCase().includes(q)||r.id.includes(q))&&(!p||r.pat==p)&&(!l||r.lang==l)&&r.v>=mn);
+const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('lang').value,rules=[...$('rules').children].map(d=>{const[k,o,v]=d.children;return v.value===''?0:[k.value,o.value,v.value/(PCT.includes(k.value)?100:1)]}).filter(Boolean);
+ vis=R.filter(r=>(r.n.toLowerCase().includes(q)||r.id.includes(q))&&(!p||r.pat==p)&&(!l||r.lang==l)&&rules.every(([k,o,v])=>r[k]!=null&&(o=='min'?r[k]>=v:r[k]<=v)));
  vis.sort((a,b)=>{const x=a[key],y=b[key];return x==null?1:y==null?-1:(typeof x=='string'?x.localeCompare(y):x-y)*dir})};
-// the rest are on each streamer's page
-const MAIN=['n','v','c','h','h100','chg','bot','self','u','xu','top','sub'].map(k=>C.find(c=>c[0]==k)),PAGE=50;
-const table=()=>{pick();const D=MAIN,L=full?vis:vis.slice(0,PAGE);
- $('h').innerHTML=D.map(c=>`<th scope="col" class="k-${c[0]}${c[0]=='pat'?' l':''}"${c[0]==key?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${c[0]}" title="${E(c[3]||'')}">${c[1]}${c[0]==key?(dir>0?'\u00a0↑':'\u00a0↓'):''}</button></th>`).join('');
- $('b').innerHTML=L.map(r=>`<tr>${D.map((c,i)=>i?`<td class="k-${c[0]}${c[0]=='pat'?' l':''}">${c[2](r)}</td>`:`<td><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${D.length}" style="text-align:left">${R.length?'No channel matches.':'No streams on these dates.'}</td></tr>`;
- $('more').hidden=L.length==vis.length;$('more').textContent=`Show all ${vis.length} channels`;
+const START=new Set(G.map(g=>g[1][0][0])),kc=c=>`k-${c[0]}${TEXT.includes(c[0])?' l':''}${START.has(c[0])?' gs':''}`;
+const table=()=>{pick();
+ $('h').innerHTML=COLS.map(c=>`<th scope="col" class="${kc(c)}"${c[0]==key?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${c[0]}" title="${E(c[3]||'')}">${c[1]}${c[0]==key?(dir>0?' ↑':' ↓'):''}</button></th>`).join('');
+ $('b').innerHTML=vis.map(r=>`<tr>${COLS.map((c,i)=>i?`<td class="${kc(c)}">${c[2](r)}</td>`:`<td><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${COLS.length}" ><span class="none">${R.length?'No channel matches.':'No streams on these dates.'}</span></td></tr>`;
+ $('cnt').textContent=vis.length<R.length?`Showing ${vis.length} of ${R.length} channels.`:'';
  if(!$('chart').hidden)draw()};
-const defs=()=>$('defs').innerHTML=[...MAIN,...C.filter(c=>!MAIN.includes(c))].filter(c=>c[3]).map(c=>`<dt>${c[1]}</dt><dd>${c[3]}</dd>`).join('');
-$('more').onclick=()=>{full=true;table()};
+$('jump').innerHTML=G.map((g,i)=>`<button data-g="${i}">${g[0]}</button>`).join('');
+const colX=g=>$('tw').scrollLeft+$('h').querySelector('.k-'+g[1][0][0]).getBoundingClientRect().left-$('h').firstChild.getBoundingClientRect().right;
+$('jump').onclick=e=>{const i=e.target.dataset.g;if(i){$('tw').scrollLeft=colX(G[i]);held=$('tw').scrollLeft;light(+i)}};
+let held=-1;const light=n=>{const J=$('jump'),b=J.children[n];if(b.ariaPressed=='true')return;for(const q of J.children)q.ariaPressed=q==b;J.scrollLeft+=b.getBoundingClientRect().left-J.getBoundingClientRect().left-40};
+const mark=()=>{const x=$('tw').scrollLeft;if(!$('h').firstChild||x==held)return;held=-1;const end=x+$('tw').clientWidth>=$('tw').scrollWidth-2&&x>0;let n=0;G.forEach((g,i)=>{if(colX(g)<=x+40)n=i});if(end)n=Math.max(n,G.length-1);light(n)};
+$('tw').onscroll=mark;
+const rule=()=>{const d=document.createElement('div');d.className='rule';d.innerHTML=`<select aria-label="Stat">${G.map(g=>`<optgroup label="${g[0]}">${g[1].filter(c=>!TEXT.includes(c[0])).map(c=>`<option value="${c[0]}">${c[1]}${PCT.includes(c[0])&&!c[1].includes('%')?' (%)':''}</option>`).join('')}</optgroup>`).join('')}</select><select aria-label="At least or at most"><option value="min">at least</option><option value="max">at most</option></select><input type="number" step="any" placeholder="Number" aria-label="Number"><button aria-label="Remove this rule">Remove</button>`;d.oninput=table;d.lastChild.onclick=()=>{d.remove();table()};$('rules').append(d)};
+rule();$('add').onclick=()=>{rule();$('rules').lastChild.firstChild.focus()};
+$('clear').onclick=()=>{$('q').value=$('pat').value=$('lang').value='';$('rules').innerHTML='';rule();table()};
+$('defs').innerHTML=G.map(g=>`<h3>${g[0]}</h3><dl>${g[1].filter(c=>c[3]).map(c=>`<dt>${c[1]}</dt><dd>${c[3]}</dd>`).join('')}</dl>`).join('');
 $('flt').onclick=()=>{const o=$('filters').hidden;$('filters').hidden=!o;$('flt').ariaExpanded=o};
 $('why').onclick=()=>{const o=$('help').hidden;$('help').hidden=!o;$('why').ariaExpanded=o;$('why').textContent=o?'Hide help':'What is this?'};
-for(const [i,c] of [['vt',false],['vc',true]])$(i).onclick=()=>{$('chart').hidden=!c;$('tw').hidden=c;$('vt').ariaPressed=!c;$('vc').ariaPressed=c;c?($('more').hidden=true,draw()):table()};
+for(const [i,c] of [['vt',false],['vc',true]])$(i).onclick=()=>{$('chart').hidden=!c;$('tw').hidden=c;$('vt').ariaPressed=!c;$('vc').ariaPressed=c;$('jump').hidden=c;c?draw():table()};
 let pts=[];
 const f0=v=>F[m].a*v**F[m].b;
 const draw=()=>{if($('chart').hidden)return;if(!R.length){$('svg').innerHTML='<text x="20" y="40">No streams on these dates.</text>';pts=[];return}const s=$('svg'),W=s.clientWidth,H=380,L=44,B=40,T=14,Rr=16,ys=R.map(r=>r[m]).concat(f0(150),f0(900)),lg=Math.log,x0=lg(Math.min(95,...R.map(r=>r.v))*.95),x1=lg(Math.max(250,...R.map(r=>r.v))*1.12),y0=lg(Math.min(...ys)*.8),y1=lg(Math.max(...ys)*1.2);
@@ -58,11 +95,10 @@ const draw=()=>{if($('chart').hidden)return;if(!R.length){$('svg').innerHTML='<t
 $('svg').onpointermove=e=>{const b=$('svg').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let k,d=24;for(const p of pts){const q=Math.hypot(p[0]-x,p[1]-y);if(q<d)d=q,k=p}const t=$('tip');if(!k){t.style.display='none';return}const r=near=k[2];t.innerHTML=`<b>${E(r.n)}</b><br>${n0(r.v)} average viewers<br>${n0(r.uh)} unique chatters an hour (${sg(r.xu)} vs normal)<br>${f1(r.h)} human chats/min (${sg(r.xh)})`;t.style.display='block';t.style.left=Math.max(0,Math.min(k[0]+12,b.width-t.offsetWidth))+'px';t.style.top=Math.max(0,k[1]-t.offsetHeight-10)+'px'};
 $('svg').onpointerleave=()=>$('tip').style.display='none';
 $('svg').onclick=e=>{$('svg').onpointermove(e);if($('tip').style.display!='none'&&near)location.hash=link(near.id)};
-$('h').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==key)dir=-dir;else{key=k;dir=['n','pat','xu','xh','uv','chg','h100'].includes(k)?1:-1}table();$('h').querySelector(`[data-k=${k}]`).focus()};
-for(const i of ['q','pat','lang','min'])$(i).oninput=table;
+$('h').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==key)dir=-dir;else{key=k;dir=['n','pat','lang','xu','xh','uv','chg','h100','um100'].includes(k)?1:-1}table();$('h').querySelector(`[data-k=${k}]`).focus()};
+for(const i of ['q','pat','lang'])$(i).oninput=table;
 for(const [i,k] of [['mu','uh'],['mh','h']])$(i).onclick=()=>{m=k;$('mu').ariaPressed=k=='uh';$('mh').ariaPressed=k=='h';draw()};
-$('copy').onclick=async()=>{const q=v=>typeof v=='number'?+v.toFixed(4):`"${String(v??'').replace(/"/g,'""')}"`,t=[C.map(c=>q(c[1])).join(),...vis.map(r=>C.map(c=>q(r[c[0]])).join())].join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy as CSV',1800)};
-defs();
+$('copy').onclick=async()=>{const q=v=>typeof v=='number'?+v.toFixed(4):`"${String(v??'').replace(/"/g,'""')}"`,t=[COLS.map(c=>q(c[1])).join(),...vis.map(r=>COLS.map(c=>q(r[c[0]])).join())].join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy as CSV',1800)};
 
 // ---- one row per channel from the streams between two dates ----
 const sum=(a,k)=>a.reduce((t,s)=>t+s[k],0),med=a=>{a=[...a].sort((x,y)=>x-y);const i=a.length>>1;return a.length%2?a[i]:(a[i-1]+a[i])/2};
@@ -70,6 +106,9 @@ const group=list=>{const by={};for(const s of list)(by[s.login]??=[]).push(s);
  return Object.entries(by).map(([id,s])=>{const M=sum(s,'minutes'),H=sum(s,'human'),A=sum(s,'messages'),P=sum(s,'chatters'),w=k=>s.reduce((t,x)=>t+x[k]*x.minutes,0)/M,av=sum(s,'avg_viewers')/s.length,c=CH[id]||{};
   const b={};for(const x of s)for(const n of x.bots.split(' '))if(n)b[n]=1;
   const r={id,n:c.name||id,lang:c.language||'',fol:c.followers||0,v:w('avg_viewers'),p:Math.max(...s.map(x=>x.peak_viewers)),c:A/M,h:H/M,u:P/s.length,uh:w('chatters_hour'),mpc:H/P,top:sum(s,'top10')/H,one:sum(s,'once')/P,sub:sum(s,'subs')/P,dup:sum(s,'repeated')/H,cmd:sum(s,'commands')/H,bot:sum(s,'bot')/A,self:sum(s,'streamer')/A,sh:sum(s,'shared'),cv:s.length>2?Math.sqrt(s.reduce((t,x)=>t+(x.avg_viewers-av)**2,0)/s.length)/av:null,hrs:M/60,ns:s.length,bots:Object.keys(b)};
+  Object.assign(r,{um:w('chatters_min'),pk:Math.max(...s.map(x=>x.busiest_min)),quiet:sum(s,'quiet_min')/M,msgs:A,hm:H,stay:sum(s,'stayed')/P,first:sum(s,'first_time')/P,fs:sum(s,'first_time')/s.length,vip:sum(s,'vips')/s.length,mod:sum(s,'mods')/s.length,
+   rep:sum(s,'replies')/H,emo:sum(s,'emote_only')/H,len:sum(s,'chars')/H,subs:sum(s,'new_subs')/M*60,gifts:sum(s,'gifts')/M*60,bits:sum(s,'bits')/M*60,raids:sum(s,'raids'),raiders:sum(s,'raiders'),to:sum(s,'timeouts'),slen:M/60/s.length,lastd:s.reduce((t,x)=>x.day>t?x.day:t,'')});
+  r.um100=r.um/r.v*100;r.ul=r.u/r.slen;r.pr=r.p/r.v;r.vh=r.v*r.hrs;r.vf=r.fol?r.v/r.fol:null;
   r.pm=r.h*60/r.uh;r.chg=(r.h/r.c-1)*100;r.uv=r.uh/r.v;r.h100=r.h/r.v*100;
   r.s=s.map(x=>({d:x.day,m:x.minutes,v:x.avg_viewers,p:x.peak_viewers,c:x.messages/x.minutes,h:x.human/x.minutes,u:x.chatters,k:x.chatters_hour,g:x.other_game})).sort((x,y)=>x.d<y.d?1:-1);return r}).filter(r=>r.h>0&&r.uh>0&&r.v>0)};
 // Theil-Sen line on a log-log scale: a few extreme channels can't bend it
@@ -115,8 +154,8 @@ const person=()=>{const id=who,c=CH[id],r=R.find(x=>x.id==id);$('pname').textCon
  ps=S.filter(s=>s.login==id&&s.day>=from&&s.day<=to);$('pbody').hidden=!r;
  $('psum').textContent=r?`${n0(sum(ps,'messages'))} chat messages in ${ps.length} VRChat ${ps.length==1?'stream':'streams'}, ${from==to?nice(from):nice(from)+' to '+nice(to)}`:'No VRChat streams from this channel on these dates. Pick others in the calendar.';
  $('tiles').innerHTML='';$('cplot').hidden=!r;if(!r)return;
- const big=['v','h','u','xu'];$('tiles').innerHTML=big.map(k=>{const d=C.find(c=>c[0]==k);return`<div><b>${d[2](r)}</b>${d[1]}</div>`}).join('');
- $('stats').innerHTML=C.filter(d=>d[0]!='n'&&!big.includes(d[0])).map(d=>`<div title="${E(d[3]||'')}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd></div>`).join('');
+ const big=['v','h','um','u','xu'];$('tiles').innerHTML=big.map(k=>{const d=C.find(c=>c[0]==k);return`<div><b>${d[2](r)}</b>${d[1]}</div>`}).join('');
+ $('stats').innerHTML=G.map(g=>`<section><h3>${g[0]}</h3><dl>${g[1].filter(d=>!big.includes(d[0])).map(d=>`<div title="${E(d[3]||'')}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd></div>`).join('')}</dl></section>`).join('');
  $('pbots').textContent=(r.bots.length?`Bots seen: ${r.bots.join(', ')}.`:'No bots seen.')+(r.sh?` ${n0(r.sh)} shared-chat messages from other channels left out.`:'');
  $('st').innerHTML=r.s.map(s=>`<tr><td>${E(s.d)}${s.g?' *':''}</td><td>${(s.m/60).toFixed(1)}</td><td>${n0(s.v)}</td><td>${n0(s.p)}</td><td>${f1(s.c)}</td><td>${f1(s.h)}</td><td>${n0(s.u)}</td><td>${n0(s.k)}</td><td>${pc(s.k/s.v)}</td></tr>`).join('');
  $('star').hidden=!r.s.some(s=>s.g);bars();top10(id,r)};
@@ -146,7 +185,7 @@ const small=matchMedia('(max-width:1239px)');$('cald').open=!small.matches;small
  first=S[0].day;last=S[S.length-1].day;
  $('upd').textContent=`Updated ${new Date(up).toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'})}`;$('upd').title='Updated by hand, so newer streams are missing until the next update.';
  const g=group(S);F={h:fit(g,'h'),uh:fit(g,'uh'),pm:fit(g,'pm')};
- route();
+ route();mark();
  for(let d=day(last.slice(0,8)+'01');iso(d).slice(0,7)>=first.slice(0,7);d.setMonth(d.getMonth()-1))$('mon').append(new Option(d.toLocaleDateString('en',{month:'long',year:'numeric'}),iso(d).slice(0,7)));
  for(const i of ['df','dt']){$(i).min=first;$(i).max=last}
  $('lang').innerHTML+=[...new Set(Object.values(CH).map(c=>c.language))].sort().map(l=>`<option>${E(l)}</option>`).join('');

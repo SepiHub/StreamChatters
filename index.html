@@ -3,7 +3,7 @@
 <title>StreamChatters</title>
 <meta name="description" content="Average viewers, chat speed and unique chatters for VRChat streamers on Twitch, with bots and the streamer removed, for any dates you pick.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=11"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
+<link rel="stylesheet" href="assets/style.css?v=15"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
 <header><div><a class="brand" href="#">StreamChatters</a><span class="dim s" id="sub">VRChat streamers on Twitch: chat compared with viewers</span></div>
 <div class="r"><span class="dim s" id="upd"></span><button id="theme" title="Switch between dark and light">Light</button></div></header>
 <div class="top"><aside><details class="cal" id="cald" open><summary><span id="rng" aria-live="polite">Dates</span><span class="chg"></span></summary>
@@ -21,11 +21,11 @@
 <button id="flt" aria-expanded="false" aria-controls="filters">Filters</button><button id="why" aria-expanded="false" aria-controls="help">What is this?</button></div>
 <div class="bar" id="filters" hidden><label>Pattern<select id="pat"><option value="">Any</option><option>Few chatters</option><option>Slow chat</option><option>Chat from few people</option><option>Very active</option><option>Typical</option></select></label>
 <label>Language<select id="lang"><option value="">Any</option></select></label>
-<label>Minimum viewers<input id="min" type="number" min="0" step="50" value="0"></label>
-<button id="copy">Copy as CSV</button></div>
+<button id="clear">Clear all</button><button id="copy">Copy as CSV</button>
+<div id="rulebox"><b class="s">Only show channels where</b><div id="rules"></div><button id="add">Add another stat</button></div></div>
 <div id="help" hidden><p>This compares how many people watch a streamer with how many really chat, after removing bots and the streamer’s own messages. <span class="lo">Orange</span> means far fewer chatters than normal for that many viewers, <span class="hi">blue</span> means far more.</p>
 <p><b>An odd number is a reason to look closer, not proof of viewbotting.</b> Raids, lurkers, sleep or DJ streams, emote-only or follower-only chat, embeds and language all move these numbers too.</p>
-<dl id="defs"></dl><details><summary>Where the numbers come from</summary><p>Channels: everyone on SullyGnome who averaged over 100 viewers while playing VRChat for at least 10 hours in the 30 days before an update. Once added, a channel stays.</p>
+<details><summary>What each column means</summary><div id="defs"></div></details><details><summary>Where the numbers come from</summary><p>Channels: everyone on SullyGnome who averaged over 100 viewers while playing VRChat for at least 10 hours in the 30 days before an update. Once added, a channel stays.</p>
 <p>Viewers: SullyGnome’s average and peak for each stream. Minute-by-minute viewer history was not available, so chat is matched to viewers stream by stream.</p>
 <p>Chat: public Twitch chat archives (logs.twitchmetrics.xyz, logs.cyex.app and logs.spanix.team), cut to each stream’s start and end. Streams count if they included VRChat and ran at least an hour. Deleted messages may still be counted.</p>
 <p>Left out: <span id="gaps">some</span> streams with a full hour of no messages at all, because that nearly always means the archive was down, not that chat was silent.</p>
@@ -33,8 +33,9 @@
 <p>Normal for its size: a robust trend line fitted across all channels over every date in the database, so it means normal for VRChat, not for Twitch overall, and it stays put when you change dates. Coloured values sit more than 1.5 robust standard deviations from it. A single stream swings more than a month does, so expect more colour on short ranges.</p>
 <p>Top chatters are public Twitch user names counted from the same chat logs. A name is kept once it has at least 5 messages in a stream, so totals can be a few messages low.</p>
 <p>Streams belong to the day they started, in your own time zone.</p></details></div>
-<p class="s dim" id="lead">Loading the data…</p>
-<div class="scroll" id="tw"><table id="t"><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table></div><button id="more" hidden></button>
+<p class="s dim"><span id="lead">Loading the data…</span> <span id="cnt"></span></p>
+<div class="bar" id="jump" role="group" aria-label="Jump to columns"></div>
+<div class="scroll" id="tw" tabindex="0" role="region" aria-label="All channels, scrolls sideways"><table id="t"><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table></div>
 <div id="chart" hidden><div class="bar"><div class="seg" role="group" aria-label="Chart measure"><button id="mu" aria-pressed="true">Unique chatters per hour</button><button id="mh" aria-pressed="false">Human chats per minute</button></div></div>
 <div id="plot"><svg id="svg" role="img" aria-label="Scatter chart of average viewers against chat activity, also in the table"></svg><div id="tip" class="tip"></div></div>
 <div class="key"><span><i style="background:var(--lo)"></i>Well below normal</span><span><i style="background:var(--mid)"></i>Normal</span><span><i style="background:var(--hi)"></i>Well above normal</span><span>Line: typical channel at that size</span></div></div>
@@ -44,10 +45,10 @@
 <div id="pbody"><h2>Top 10 chatters</h2><p class="s dim">Share of all chat, bots and streamer included. <span id="tshare"></span></p><ol id="top"></ol>
 <h2>Every stream</h2><div id="cplot"><svg id="csvg" width="100%" role="img" aria-label="Viewers, human chats per minute and unique chatters for each stream, also in the stream list"></svg><div id="ctip" class="tip"></div></div>
 <details><summary>Stream list</summary><div class="scroll" tabindex="0" role="region" aria-label="Streams"><table><thead><tr><th>Stream</th><th>Hours</th><th>Average viewers</th><th>Peak</th><th>Chats/min</th><th>Human/min</th><th>Unique chatters</th><th>Unique per hour</th><th>Hourly % of viewers</th></tr></thead><tbody id="st"></tbody></table></div><p class="s dim" id="star">* also played another game</p></details>
-<details><summary>All numbers</summary><dl id="stats"></dl><p class="s dim" id="pbots"></p></details></div></div>
+<details><summary>All numbers</summary><div id="stats"></div><p class="s dim" id="pbots"></p></details></div></div>
 </section></div>
 <footer class="s dim">Odd numbers aren’t proof of viewbotting. Not affiliated with Twitch or VRChat. <a href="https://github.com/SepiHub/StreamChatters">Source and data</a></footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.min.js" integrity="sha512-laAM/mJRoxfgUSDOnpAVE3GGgawvUZ8wQU79lX5sT55mdIKhmc5mOEIy5HcJSAy4K78sQs29wJAr+3GMQUAuMg==" crossorigin="anonymous"></script>
-<script src="assets/app.js?v=11"></script>
+<script src="assets/app.js?v=15"></script>
 </body></html>

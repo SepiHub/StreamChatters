@@ -44,15 +44,14 @@ header{display:flex;gap:16px;justify-content:space-between;align-items:start}hea
 #top li span{display:inline-block;width:calc(100% - 150px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}#top b,#top em{display:inline-block;width:75px;text-align:right;font-style:normal}#top em{color:var(--dim)}
 #top u{display:block;height:6px;border-radius:0 4px 4px 0;background:var(--acc);margin-top:4px}#top u.B{background:var(--mid)}#top u.S{background:var(--hi)}
 #top i{font-style:normal;font-size:13px;border:1px solid var(--mid);border-radius:6px;padding:1px 6px;margin-left:4px;color:var(--dim)}#top i.S{border-color:var(--hi)}
-#stats{display:block}#stats div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}#stats dt{font-weight:400;color:var(--dim)}#stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#stats{columns:300px 3;column-gap:36px}#stats section{break-inside:avoid;margin-bottom:18px}#stats dl{display:block}h3{font-size:15px;margin:0 0 4px}#defs h3{margin:16px 0 6px}#stats div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}#stats dt{font-weight:400;color:var(--dim)}#stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 #pbody th{font-size:14px;background:var(--soft)}#pbody td:first-child,#pbody th:first-child{text-align:left}
 header{align-items:center;flex-wrap:wrap;gap:4px 16px;border-bottom:1px solid var(--line);padding-bottom:12px}header .brand{display:inline-block;margin:0 12px 0 0;font:500 26px/1.2 "Source Serif 4",Georgia,serif;color:var(--ink)}header .r{display:flex;align-items:center;gap:14px}
 aside{position:sticky;top:12px}.cal{margin:0}.cal summary{font-size:15px;min-height:44px}.hint{margin:6px 0 0}.cal .ft{margin:0}.ft input{padding:0 4px;font-size:14px}
 .ch{container-type:inline-size}.ch .bar{margin:0 0 10px;align-items:center}#filters{align-items:end}#q{flex:1 1 170px;max-width:340px}
 .seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0;border-left:0}
-#lead{margin:0 0 8px}#more{width:100%;margin-top:10px}#help{background:var(--soft);border-radius:10px;padding:16px 18px;margin-bottom:12px;font-size:15px}
-#tw{overflow:visible;max-height:none;border:0}#tw #t thead button{min-width:0}
-#tw #t thead th{background:var(--bg);border-bottom:1px solid var(--mid)}
+#all>p{margin:0 0 8px}#help{background:var(--soft);border-radius:10px;padding:16px 18px;margin-bottom:12px;font-size:15px}
+#tw{max-height:max(440px,calc(100dvh - 236px))}
 #t tbody tr:hover td{background:var(--soft)}
 #person h1{font-size:40px;margin:2px 0 4px}#psum{margin-bottom:16px}#person p{margin-bottom:8px}#top{max-width:760px}#person details{border-top:1px solid var(--line);margin-top:14px}
 footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px}
@@ -65,7 +64,9 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px}
 header .brand,#upd{white-space:nowrap}@container(max-width:520px){#top b{width:58px}#top em{width:56px}#top li span{width:calc(100% - 114px)}}
 @media(max-width:420px){header .brand{font-size:22px;margin:0}}
 @media(max-width:520px){#upd{font-size:13px;white-space:normal;width:5.6em;line-height:1.25}header .brand{font-size:24px}}
-#t :is(th,td){padding-inline:5px}#t thead button{padding-inline:5px;font-size:13.5px}#t .nm{max-width:160px}
 @media(max-width:1239px){.cal{max-width:none}.cal[open]{max-width:400px}}
-@media(max-width:999px){#tw{overflow-x:auto}}
-@media(max-width:719px){#t .nm{max-width:118px}#t thead button{min-width:76px}#t .k-v button,#t thead th:first-child button{min-width:0}}
+#t :is(th,td){padding-inline:9px}#t thead button{padding-inline:9px;font-size:13.5px;min-width:84px}#t .gs{border-left:1px solid var(--mid)}#t thead th:nth-child(2){border-left:0}#t td:nth-child(2){border-left:0}
+#jump{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}#jump button{flex:none;font-size:14px;padding:0 12px}
+#rulebox{flex-basis:100%;display:grid;gap:8px;justify-items:start}#rules{display:grid;gap:8px;width:100%}.rule{display:flex;flex-wrap:wrap;gap:8px}.rule select:first-child{max-width:290px}.rule input{width:110px}
+@media(max-width:1239px){#tw{max-height:78dvh}}@media(max-width:600px){#t .nm{max-width:110px}#t :is(th,td){padding-inline:7px}.rule select:first-child{flex:1 1 100%;max-width:none}}
+#t .none{position:sticky;left:9px;font-weight:400}
