@@ -12,6 +12,8 @@ import argparse, collections, datetime as dt, gzip, json, pathlib, re, sqlite3, 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB, CACHE, BOTFILE = ROOT / 'data/chat.sqlite', ROOT / 'cache', ROOT / 'tools/bots.txt'
+CHANNELS = ROOT / 'data/channels'   # one file per channel: who chatted most in each stream
+MIN_TOP = 5                         # messages in one stream before a name is kept; enough for a right top 10 over any dates
 GAME = '36436/VRChat'                 # SullyGnome's id for the category
 MIN_VIEWERS, MIN_HOURS, MIN_STREAM = 100, 10, 60   # channel average, channel hours, stream minutes
 ARCHIVES = ('logs.twitchmetrics.xyz', 'logs.cyex.app', 'logs.spanix.team')
@@ -99,7 +101,7 @@ def fetch_log(path, login, start, end, minutes):
 
 
 def count(path, login, start, minutes, bots):
-    n, people, seen_bots, texts = (collections.Counter() for _ in range(4))
+    n, people, seen_bots, texts, everyone = (collections.Counter() for _ in range(5))
     hours, subs, active = {}, set(), set()
     t0 = dt.datetime.fromisoformat(start.replace('Z', '+00:00')).timestamp() * 1000
     for ts, who, text, badges, mirrored in messages(path):
@@ -108,6 +110,7 @@ def count(path, login, start, minutes, bots):
             active.add(int((ts - t0) // 3600000))
             continue
         n['messages'] += 1
+        everyone[who] += 1
         active.add(int((ts - t0) // 3600000))
         if who == login:
             n['streamer'] += 1
@@ -123,7 +126,7 @@ def count(path, login, start, minutes, bots):
             if 'subscriber/' in badges or 'founder/' in badges:
                 subs.add(who)
     full = max(1, minutes // 60)      # whole hours only, so a short last hour doesn't drag the average down
-    return dict(messages=n['messages'], human=n['human'], bot=n['bot'], streamer=n['streamer'], shared=n['shared'],
+    return [(w, c) for w, c in everyone.most_common() if c >= MIN_TOP], dict(messages=n['messages'], human=n['human'], bot=n['bot'], streamer=n['streamer'], shared=n['shared'],
                 chatters=len(people), chatters_hour=round(sum(len(hours.get(i, ())) for i in range(full)) / full, 2),
                 top10=sum(c for _, c in people.most_common(10)), once=sum(c == 1 for c in people.values()), subs=len(subs),
                 repeated=sum(c - 1 for c in texts.values()), commands=n['commands'], gap_hours=sum(h not in active for h in range(full)), bots=' '.join(b for b, _ in seen_bots.most_common()))
@@ -131,6 +134,23 @@ def count(path, login, start, minutes, bots):
 
 def save(db, row):
     db.execute(f"INSERT OR REPLACE INTO streams({','.join(row)}) VALUES({','.join('?' * len(row))})", list(row.values()))
+
+
+def save_top(login, tops):
+    """Merge {stream id: [(name, messages), ...]} into the channel's file."""
+    path = CHANNELS / f'{login}.json'
+    old = json.loads(path.read_text(encoding='utf8')) if path.exists() else {'names': [], 'streams': {}}
+    names = old['names']
+    index = {n: i for i, n in enumerate(names)}
+    for sid, top in tops.items():
+        flat = old['streams'][str(sid)] = []
+        for who, c in top:
+            if who not in index:
+                index[who] = len(names)
+                names.append(who)
+            flat += index[who], c
+    CHANNELS.mkdir(exist_ok=True)
+    path.write_text(json.dumps(old, separators=(',', ':')), encoding='utf8')
 
 
 def find_channels(db, span, replace):
@@ -181,7 +201,7 @@ def update(db, days, since):
             print(f'{login}: could not list streams ({e})', flush=True)
             failed += 1
             continue
-        added = missing = 0
+        added, missing, tops = 0, 0, {}
         for s in streams:
             games = {g for g in s['gamesplayed'].split('|')[0::3] if g}
             start = dt.datetime.fromisoformat(s['startDateTime'].replace('Z', '+00:00'))
@@ -195,15 +215,21 @@ def update(db, days, since):
             if fetch_log(path, login, row['start'], f'{end:%Y-%m-%dT%H:%M:%SZ}', s['length']):
                 missing += 1
                 continue
-            row.update(count(path, login, row['start'], row['minutes'], bots))
+            top, counts = count(path, login, row['start'], row['minutes'], bots)
+            row.update(counts)
             if not row['human']:
                 missing += 1
                 path.unlink()
                 continue
             save(db, row)
+            tops[row['id']] = top
             added += 1
             if added % 25 == 0:
+                save_top(login, tops)
                 db.commit()
+                tops = {}
+        if tops:
+            save_top(login, tops)
         db.commit()
         failed += missing
         print(f"{i}/{len(channels)} {login}: {added} new{f', {missing} without a chat log' if missing else ''}", flush=True)
@@ -213,12 +239,16 @@ def update(db, days, since):
 
 def recount(db):
     bots, names = bot_names(), [c[1] for c in db.execute('PRAGMA table_info(streams)')]
+    tops = collections.defaultdict(dict)
     for r in db.execute('SELECT * FROM streams').fetchall():
         row = dict(zip(names, r))
         path = CACHE / f"{row['login']}_{row['id']}.gz"
         if path.exists():
-            row.update(count(path, row['login'], row['start'], row['minutes'], bots))
+            tops[row['login']][row['id']], counts = count(path, row['login'], row['start'], row['minutes'], bots)
+            row.update(counts)
             save(db, row)
+    for login, t in tops.items():
+        save_top(login, t)
 
 
 def candidates():
