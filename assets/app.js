@@ -32,6 +32,9 @@ const C=[['n','Channel',r=>E(r.n)],
 ['um100','Unique chatters/min per 100 viewers',r=>r.um100.toFixed(1),'The same, scaled to audience size. Inflated viewers push this down.'],
 ['ul','Chatters per stream hour',r=>f1(r.ul),'All unique chatters in a stream divided by its length in hours.'],
 ['pr','Peak vs average',r=>r.pr.toFixed(1)+'×','Highest viewer count divided by the average. Big raids raise it.'],
+['fl','Peak above average in a stream',r=>r.fl==null?'–':'+'+Math.round((r.fl-1)*100)+'%','How far viewers peak above the stream’s own average, in a typical stream of 90 minutes or more. Real audiences climb, dip and react, so a small number means viewers shot up to the peak and then hardly moved.'],
+['stv','Viewer change between streams',r=>pc(r.stv),'How much average viewers usually differ from one stream to the next. Needs 8 streams. Real audiences vary with the day, the time and the content, so a very small number is odd.'],
+['stp','Peak change between streams',r=>pc(r.stp),'The same for peak viewers: hitting nearly the same peak every stream is odd.'],
 ['vh','Viewer hours',r=>n0(r.vh),'Average viewers times hours streamed.'],
 ['vf','Viewers as % of followers',r=>pc(r.vf),'Average viewers divided by followers. Very high means many more people watch than follow.'],
 ['pk','Busiest minute',r=>n0(r.pk),'Most human messages in any single minute.'],
@@ -55,7 +58,7 @@ const C=[['n','Channel',r=>E(r.n)],
 ['slen','Stream length',r=>r.slen.toFixed(1)+' h','Average length of a stream.'],
 ['lang','Language',r=>E(r.lang)],
 ['lastd','Last stream',r=>nice(r.lastd),'Most recent stream in the selected dates.'],
-['sus','Sus score',r=>r.sus==null?'–':r.sus.toFixed(1),'Strength of all the red signs on the streamer’s page added together. Signs about viewers against chat count in full, signs about how people chat count half. Needs 3 streams. A place to start looking, not a verdict.'],
+['sus','Sus score',r=>r.sus==null?'–':r.sus.toFixed(1),'Strength of all the red signs on the streamer’s page added together. Signs about viewers against chat count in full, signs about how people chat or steady viewers from stream to stream count half. Needs 3 streams. A place to start looking, not a verdict.'],
 ['gv','Viewers vs month before',r=>sn(r.gv),'Viewers in the typical (middle) stream of the latest month, compared with the month before. A month counts once it has 3 streams and 5 hours.'],
 ['gu','Chatters vs month before',r=>sn(r.gu),'The same for unique chatters per hour.'],
 ['gap','Chatters missing after a viewer jump',r=>sn(r.gap),'When viewers rise by 30% or more from one month to the next, how far the number of chatters falls short of what that growth normally brings. Shows the worst month.'],
@@ -64,8 +67,8 @@ const C=[['n','Channel',r=>E(r.n)],
 ['spk','One-off spikes',r=>r.spk==null?'–':r.spk,'Streams with at least 4 times the viewers of that month’s typical stream. Often a Twitch front page spot, an event or a huge raid, so they don’t count as odd months.'],
 ['jmon','Month of that jump',r=>r.jmon?mname(r.jmon):'–']];
 // columns in table order; the headings double as jump buttons over the table
-const G=[['Main','v sus um c h u h100 um100 chg bot self xu pat'],['Viewers','p pr cv vh fol vf'],['Growth','gv gu gap odd jmp jmon spk'],['Chat speed','xh pk quiet msgs hm'],['Chatters','uh uv ul one first fs stay sub vip mod top mpc'],['Messages','rep emo len dup cmd'],['Support','subs gifts bits raids raiders to'],['Streams','ns hrs slen lastd lang']].map(([t,k])=>[t,k.split(' ').map(k=>C.find(c=>c[0]==k))]);
-const TEXT=['pat','lang','lastd','jmon'],PCT=['uv','top','one','sub','dup','cmd','bot','self','cv','vf','quiet','stay','first','rep','emo'],COLS=[C[0],...G.flatMap(g=>g[1])];
+const G=[['Main','v sus um c h u h100 um100 chg bot self xu pat'],['Viewers','p pr fl stv stp cv vh fol vf'],['Growth','gv gu gap odd jmp jmon spk'],['Chat speed','xh pk quiet msgs hm'],['Chatters','uh uv ul one first fs stay sub vip mod top mpc'],['Messages','rep emo len dup cmd'],['Support','subs gifts bits raids raiders to'],['Streams','ns hrs slen lastd lang']].map(([t,k])=>[t,k.split(' ').map(k=>C.find(c=>c[0]==k))]);
+const TEXT=['pat','lang','lastd','jmon'],PCT=['uv','top','one','sub','dup','cmd','bot','self','cv','vf','stv','stp','quiet','stay','first','rep','emo'],COLS=[C[0],...G.flatMap(g=>g[1])];
 let R=[],S=[],CH={},F,from='',to='',month,key='v',dir=-1,near,who='',m='uh',vis=[];
 const span=()=>from==first&&to==last?'':`${from}_${to}`,link=id=>'#'+id+(span()?'/'+span():'');
 const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('lang').value,rules=[...$('rules').children].map(d=>{const[k,o,v]=d.children;return v.value===''?0:[k.value,o.value,v.value/(PCT.includes(k.value)?100:1)]}).filter(Boolean);
@@ -73,8 +76,8 @@ const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('
  vis.sort((a,b)=>{const x=a[key],y=b[key];return x==null?1:y==null?-1:(typeof x=='string'?x.localeCompare(y):x-y)*dir})};
 // ---- shading: how far a number is from normal for that many viewers. Red when it is off the way fake viewers or
 // fake chat would push it, green when it is off the other way, blue when it is just unusual. Plain totals are not shaded. ----
-const RED={um:-1,h:-1,c:-1,u:-1,uh:-1,ul:-1,h100:-1,um100:-1,xu:-1,xh:-1,uv:-1,sub:-1,stay:-1,vf:1,quiet:1,top:1,mpc:1,one:1,dup:1},ODD=['chg','bot','self','first','fs','rep','emo','len','cmd','pk','cv','pr','vip','mod','subs','gifts','bits','raids','raiders','to'],SAME={xu:'uh',xh:'h'},RATIO=['uv','cv','vf'];
-const flat=(k,x)=>k=='chg'?Math.asin(Math.sqrt(Math.min(1,Math.max(0,-x/100)))):PCT.includes(k)&&!RATIO.includes(k)?Math.asin(Math.sqrt(Math.min(1,x))):ODD.includes(k)&&!RATIO.includes(k)?Math.log(x+1):Math.log(Math.max(x,.01));
+const RED={fl:-1,stv:-1,stp:-1,um:-1,h:-1,c:-1,u:-1,uh:-1,ul:-1,h100:-1,um100:-1,xu:-1,xh:-1,uv:-1,sub:-1,stay:-1,vf:1,quiet:1,top:1,mpc:1,one:1,dup:1},ODD=['chg','bot','self','first','fs','rep','emo','len','cmd','pk','cv','pr','vip','mod','subs','gifts','bits','raids','raiders','to'],SAME={xu:'uh',xh:'h'},RATIO=['uv','cv','vf','stv','stp'];
+const flat=(k,x)=>k=='fl'?Math.log(Math.max(x-1,.02)):k=='chg'?Math.asin(Math.sqrt(Math.min(1,Math.max(0,-x/100)))):PCT.includes(k)&&!RATIO.includes(k)?Math.asin(Math.sqrt(Math.min(1,x))):ODD.includes(k)&&!RATIO.includes(k)?Math.log(x+1):Math.log(Math.max(x,.01));
 let N={};
 const norm=rows=>{for(const k of [...Object.keys(RED),...ODD]){if(SAME[k])continue;const q=rows.filter(r=>r[k]!=null),x=q.map(r=>Math.log(r.v)),y=q.map(r=>flat(k,r[k])),sl=[];for(let i=0;i<x.length;i++)for(let j=0;j<i;j++)if(Math.abs(x[i]-x[j])>.1)sl.push((y[i]-y[j])/(x[i]-x[j]));if(!sl.length)continue;
  const b=med(sl),a=med(y.map((t,i)=>t-b*x[i])),d=y.map((t,i)=>t-b*x[i]-a),least=PCT.includes(k)&&!RATIO.includes(k)||k=='chg'?.03:.12,
@@ -86,13 +89,14 @@ const shade=(r,k)=>{if(k=='pat')return[{'Few chatters':'r2','Slow chat':'r1','Ch
  if(!(k in RED||ODD.includes(k)))return['',''];const z=score(r,k),d=Math.abs(z);if(d<1.5)return['',''];
  const up=k=='chg'?z<0:z>0,c=k in RED?(z*RED[k]>0?'r':'g'):'b';return[c+(d<2.5?1:d<3.5?2:3),`${d<2.5?'Unusually':d<3.5?'Very':'Extremely'} ${up?'high':'low'} for this many viewers`]};
 // stats that measure the same thing count once on a streamer's page
-const SIGNS=[['Few chatters','plenty of chatters','um um100 uh uv u ul'],['Slow chat','fast chat','h h100 quiet'],['Few subscribers','many subscribers','sub'],['People leave quickly','people stick around','stay'],['Many one-message accounts','few one-message accounts','one'],['Chat comes from few people','chat spread over many people','top mpc'],['Repeated messages','little repeated text','dup'],['Many viewers for so few followers','plenty of followers for the viewers','vf']];
-const typical=(r,k)=>{const n=N[k],y=n.a+n.b*Math.log(r.v);return PCT.includes(k)&&!RATIO.includes(k)?Math.sin(Math.max(0,y))**2:Math.exp(y)};
+const SIGNS=[['Viewers barely move during streams','viewers rise and fall naturally','fl'],['Nearly the same viewers every stream','viewers vary from stream to stream','stv stp'],['Few chatters','plenty of chatters','um um100 uh uv u ul'],['Slow chat','fast chat','h h100 quiet'],['Few subscribers','many subscribers','sub'],['People leave quickly','people stick around','stay'],['Many one-message accounts','few one-message accounts','one'],['Chat comes from few people','chat spread over many people','top mpc'],['Repeated messages','little repeated text','dup'],['Many viewers for so few followers','plenty of followers for the viewers','vf']];
+const typical=(r,k)=>{const n=N[k],y=n.a+n.b*Math.log(r.v);return PCT.includes(k)&&!RATIO.includes(k)?Math.sin(Math.max(0,y))**2:k=='fl'?1+Math.exp(y):Math.exp(y)};
 // One score per channel: the strength of each red sign added up. Signs about viewers against chat count in full, signs about
-// how people chat count half, because plenty of real communities spam or have a few very loud regulars.
-const CORE=['Few chatters','Slow chat','Many viewers for so few followers','Viewers jumped, chatters didn’t follow','Viewers dropped, chatters didn’t'];
+// how people chat count half, because plenty of real communities spam or have a few very loud regulars. So does having
+// nearly the same viewers every stream: a loyal audience on a fixed schedule can look like that too.
+const CORE=['Viewers barely move during streams','Few chatters','Slow chat','Many viewers for so few followers','Viewers jumped, chatters didn’t follow','Viewers dropped, chatters didn’t'];
 const judge=r=>{const{bad,good}=signs(r);r.bad=bad;r.good=good;r.sus=r.ns<3?null:bad.reduce((t,b)=>t+Math.min(b[0],5)*(CORE.includes(b[2])?1:.5),0)};
-const RANKSTATS='v ns uh um100 h quiet top mpc one sub stay dup vf gv gu raiders'.split(' ');
+const RANKSTATS='v ns fl stv uh um100 h quiet top mpc one sub stay dup vf gv gu raiders'.split(' ');
 const podium=()=>{const L=R.filter(r=>r.sus!=null&&r.bad.length>1&&r.bad.some(b=>CORE.includes(b[2]))).sort((a,b)=>b.sus-a.sus).slice(0,20);
  $('podium').innerHTML=L.slice(0,5).map((r,i)=>`<li><a href="${link(r.id)}"><b>${i+1}. ${E(r.n)}</b><span class="${susc(r.sus)}">${r.sus.toFixed(1)}</span><small>${r.bad[0][2]}</small></a></li>`).join('')||'<li class="none">Nobody stands out on these dates.</li>';
  $('ranks').innerHTML=L.map((r,i)=>`<li><div class="who"><i>${i+1}</i><div><a href="${link(r.id)}">${E(r.n)}</a><small>${n0(r.v)} viewers, ${r.ns} streams</small></div><span class="${susc(r.sus)}">${r.sus.toFixed(1)}</span></div>
@@ -151,7 +155,8 @@ const group=list=>{const by={};for(const s of list)(by[s.login]??=[]).push(s);
  return Object.entries(by).map(([id,s])=>{const M=sum(s,'minutes'),H=sum(s,'human'),A=sum(s,'messages'),P=sum(s,'chatters'),w=k=>s.reduce((t,x)=>t+x[k]*x.minutes,0)/M,av=sum(s,'avg_viewers')/s.length,c=CH[id]||{};
   const b={};for(const x of s)for(const n of x.bots.split(' '))if(n)b[n]=1;
   const r={id,mo:months(s),n:c.name||id,lang:c.language||'',fol:c.followers||0,v:w('avg_viewers'),p:Math.max(...s.map(x=>x.peak_viewers)),c:A/M,h:H/M,u:P/s.length,uh:w('chatters_hour'),mpc:H/P,top:sum(s,'top10')/H,one:sum(s,'once')/P,sub:sum(s,'subs')/P,dup:sum(s,'repeated')/H,cmd:sum(s,'commands')/H,bot:sum(s,'bot')/A,self:sum(s,'streamer')/A,sh:sum(s,'shared'),cv:s.length>2?Math.sqrt(s.reduce((t,x)=>t+(x.avg_viewers-av)**2,0)/s.length)/av:null,hrs:M/60,ns:s.length,bots:Object.keys(b)};
-  Object.assign(r,{um:w('chatters_min'),pk:Math.max(...s.map(x=>x.busiest_min)),quiet:sum(s,'quiet_min')/M,msgs:A,hm:H,stay:sum(s,'stayed')/P,first:sum(s,'first_time')/P,fs:sum(s,'first_time')/s.length,vip:sum(s,'vips')/s.length,mod:sum(s,'mods')/s.length,
+  const long=s.filter(x=>x.minutes>=90&&x.avg_viewers>=20).map(x=>x.peak_viewers/x.avg_viewers),wob=k=>{if(s.length<8)return null;const l=s.map(x=>Math.log(Math.max(1,x[k]))),m=med(l);return Math.exp(med(l.map(t=>Math.abs(t-m)))*1.4826)-1};
+  Object.assign(r,{fl:long.length>2?med(long):null,stv:wob('avg_viewers'),stp:wob('peak_viewers'),um:w('chatters_min'),pk:Math.max(...s.map(x=>x.busiest_min)),quiet:sum(s,'quiet_min')/M,msgs:A,hm:H,stay:sum(s,'stayed')/P,first:sum(s,'first_time')/P,fs:sum(s,'first_time')/s.length,vip:sum(s,'vips')/s.length,mod:sum(s,'mods')/s.length,
    rep:sum(s,'replies')/H,emo:sum(s,'emote_only')/H,len:sum(s,'chars')/H,subs:sum(s,'new_subs')/M*60,gifts:sum(s,'gifts')/M*60,bits:sum(s,'bits')/M*60,raids:sum(s,'raids'),raiders:sum(s,'raiders'),to:sum(s,'timeouts'),slen:M/60/s.length,lastd:s.reduce((t,x)=>x.day>t?x.day:t,'')});
   r.um100=r.um/r.v*100;r.ul=r.u/r.slen;r.pr=r.p/r.v;r.vh=r.v*r.hrs;r.vf=r.fol?r.v/r.fol:null;
   r.pm=r.h*60/r.uh;r.chg=(r.h/r.c-1)*100;r.uv=r.uh/r.v;r.h100=r.h/r.v*100;
@@ -245,11 +250,11 @@ const top10=async(id,r)=>{const o=$('top');let f=files[id];
  $('tshare').textContent=L.length?`Together they wrote ${pc(L.reduce((t,x)=>t+x[1],0)/T)} of all chat.`:''};
 // three small charts sharing one time order, one bar per stream
 const bars=()=>{const W=$('cplot').clientWidth;if(!W||!ps.length)return;const L=44,h=104,g=34,n=ps.length,w=Math.min(46,(W-L)/n),X=i=>L+i*w;bs=[w,L];
- const M=[['Average viewers','avg_viewers',s=>s.avg_viewers],['Human chats per minute','',s=>s.human/s.minutes],['Unique chatters per hour','',s=>s.chatters_hour]];
- $('csvg').setAttribute('height',3*(h+g)+20);
- $('csvg').innerHTML=M.map(([t,,f],k)=>{const y=k*(h+g)+24,mx=Math.max(...ps.map(f))||1;return`<text class="n" x="0" y="${y-8}">${t}</text><line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-7}" y="${y+10}" text-anchor="end">${f1(mx).replace('.0','')}</text><line x1="${L}" x2="${W}" y1="${y+h}" y2="${y+h}" stroke="var(--mid)"/>`+ps.map((s,i)=>{const H=f(s)/mx*h;return`<rect data-i="${i}" x="${X(i)+(w>4?1:0)}" y="${y+h-H}" width="${Math.max(1,w-(w>4?2:.4))}" height="${H}" rx="${w>9?3:0}" fill="var(--acc)"/>`}).join('')}).join('')+`<text x="${L}" y="${3*(h+g)+12}">${nice(ps[0].day)}</text>${n*w>240?`<text x="${L+n*w}" y="${3*(h+g)+12}" text-anchor="end">${nice(ps[n-1].day)}</text>`:''}`};
+ const M=[['Average viewers','avg_viewers',s=>s.avg_viewers],['Human chats per minute','',s=>s.human/s.minutes],['Unique chatters per hour','',s=>s.chatters_hour],['Peak above average, % (red: hardly moves)','',s=>(s.peak_viewers/s.avg_viewers-1)*100]],Z=M.length;
+ $('csvg').setAttribute('height',Z*(h+g)+20);
+ $('csvg').innerHTML=M.map(([t,,f],k)=>{const y=k*(h+g)+24,mx=Math.max(...ps.map(f))||1;return`<text class="n" x="0" y="${y-8}">${t}</text><line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-7}" y="${y+10}" text-anchor="end">${f1(mx).replace('.0','')}</text><line x1="${L}" x2="${W}" y1="${y+h}" y2="${y+h}" stroke="var(--mid)"/>`+ps.map((s,i)=>{const H=f(s)/mx*h;return`<rect data-i="${i}" x="${X(i)+(w>4?1:0)}" y="${y+h-H}" width="${Math.max(1,w-(w>4?2:.4))}" height="${H}" rx="${w>9?3:0}" fill="var(--${k==3&&s.minutes>=90&&s.peak_viewers<1.2*s.avg_viewers?'bad':'acc'})"/>`}).join('')}).join('')+`<text x="${L}" y="${Z*(h+g)+12}">${nice(ps[0].day)}</text>${n*w>240?`<text x="${L+n*w}" y="${Z*(h+g)+12}" text-anchor="end">${nice(ps[n-1].day)}</text>`:''}`};
 $('csvg').onpointermove=e=>{const b=$('csvg').getBoundingClientRect(),i=Math.floor((e.clientX-b.left-bs[1])/bs[0]),s=ps[i],t=$('ctip');for(const q of $('csvg').querySelectorAll('rect'))q.style.opacity=!s||q.dataset.i==i?1:.45;if(!s){t.style.display='none';return}
- t.innerHTML=`<b>${nice(s.day)}</b>, ${(s.minutes/60).toFixed(1)} hours<br>${n0(s.avg_viewers)} average viewers<br>${f1(s.human/s.minutes)} human chats/min<br>${f1(s.chatters_hour)} unique chatters an hour`;t.style.display='block';t.style.left=Math.max(0,Math.min(e.clientX-b.left+14,b.width-t.offsetWidth))+'px';t.style.top=(e.clientY-b.top+14)+'px'};
+ t.innerHTML=`<b>${nice(s.day)}</b>, ${(s.minutes/60).toFixed(1)} hours<br>${n0(s.avg_viewers)} average viewers, peak ${n0(s.peak_viewers)}<br>${f1(s.human/s.minutes)} human chats/min<br>${f1(s.chatters_hour)} unique chatters an hour`;t.style.display='block';t.style.left=Math.max(0,Math.min(e.clientX-b.left+14,b.width-t.offsetWidth))+'px';t.style.top=(e.clientY-b.top+14)+'px'};
 $('csvg').onpointerleave=()=>{$('ctip').style.display='none';for(const q of $('csvg').querySelectorAll('rect'))q.style.opacity=1};
 // On small screens the calendar starts folded so the data comes first
 const small=matchMedia('(max-width:1239px)');$('cald').open=!small.matches;small.onchange=()=>$('cald').open=!small.matches;
