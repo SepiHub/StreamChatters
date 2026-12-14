@@ -160,7 +160,7 @@ const group=list=>{const by={};for(const s of list)(by[s.login]??=[]).push(s);
    rep:sum(s,'replies')/H,emo:sum(s,'emote_only')/H,len:sum(s,'chars')/H,subs:sum(s,'new_subs')/M*60,gifts:sum(s,'gifts')/M*60,bits:sum(s,'bits')/M*60,raids:sum(s,'raids'),raiders:sum(s,'raiders'),to:sum(s,'timeouts'),slen:M/60/s.length,lastd:s.reduce((t,x)=>x.day>t?x.day:t,'')});
   r.um100=r.um/r.v*100;r.ul=r.u/r.slen;r.pr=r.p/r.v;r.vh=r.v*r.hrs;r.vf=r.fol?r.v/r.fol:null;
   r.pm=r.h*60/r.uh;r.chg=(r.h/r.c-1)*100;r.uv=r.uh/r.v;r.h100=r.h/r.v*100;
-  r.s=s.map(x=>({d:x.day,m:x.minutes,v:x.avg_viewers,p:x.peak_viewers,c:x.messages/x.minutes,h:x.human/x.minutes,u:x.chatters,k:x.chatters_hour,g:x.other_game})).sort((x,y)=>x.d<y.d?1:-1);return r}).filter(r=>r.h>0&&r.uh>0&&r.v>0)};
+  r.s=s.map(x=>({id:x.id,d:x.day,m:x.minutes,v:x.avg_viewers,p:x.peak_viewers,c:x.messages/x.minutes,h:x.human/x.minutes,u:x.chatters,k:x.chatters_hour,g:x.other_game})).sort((x,y)=>x.d<y.d?1:-1);return r}).filter(r=>r.h>0&&r.uh>0&&r.v>0)};
 // Theil-Sen line on a log-log scale: a few extreme channels can't bend it
 const fit=(rows,k)=>{const x=rows.map(r=>Math.log(r.v)),y=rows.map(r=>Math.log(r[k])),sl=[];for(let i=0;i<x.length;i++)for(let j=0;j<i;j++)if(Math.abs(x[i]-x[j])>.1)sl.push((y[i]-y[j])/(x[i]-x[j]));const b=med(sl),a=med(y.map((q,i)=>q-b*x[i]));return{a:Math.exp(a),b,mad:med(y.map((q,i)=>Math.abs(q-b*x[i]-a)))*1.4826}};
 const rate=rows=>{for(const r of rows){growth(r);for(const k of ['h','uh','pm']){const f=F[k];r['z'+k]=Math.log(r[k]/(f.a*r.v**f.b))/f.mad;r['x'+k]=(r[k]/(f.a*r.v**f.b)-1)*100}r.xu=r.xuh;
@@ -208,6 +208,8 @@ const route=()=>{let d='',w='';for(const p of decodeURIComponent(location.hash.s
  month=day((to>last?last:to<first?first:to).slice(0,8)+'01');$('all').hidden=!!who;$('person').hidden=!who;
  document.title=who?`${CH[who].name} - StreamChatters`:'StreamChatters';cal();apply();if(moved)scrollTo(0,0)};
 // ---- one streamer ----
+// minute-by-minute viewer graphs live on other sites that don't allow copying them, so each stream links there
+const graph=(id,s)=>`https://twitchtracker.com/${id}/streams/${s}`;
 const files={};let ps=[],bs=[];
 const person=()=>{const id=who,c=CH[id],r=R.find(x=>x.id==id);$('pname').textContent=c.name;$('back').href=span()?'#'+span():'#';
  $('ptw').href='https://www.twitch.tv/'+id;$('ptw').textContent='twitch.tv/'+id;
@@ -218,7 +220,7 @@ const person=()=>{const id=who,c=CH[id],r=R.find(x=>x.id==id);$('pname').textCon
  const big=['v','h','um','u','xu'];$('tiles').innerHTML=big.map(k=>{const d=C.find(c=>c[0]==k);const[s,t]=shade(r,k);return`<div title="${t}"><b class="${s}">${d[2](r)}</b>${d[1]}</div>`}).join('');
  $('stats').innerHTML=G.map(g=>`<section><h3>${g[0]}</h3><dl>${g[1].filter(d=>!big.includes(d[0])).map(d=>`<div title="${E(d[3]||'')}"><dt>${d[1]}</dt><dd class="${shade(r,d[0])[0]}">${d[2](r)}</dd></div>`).join('')}</dl></section>`).join('');
  $('pbots').textContent=(r.bots.length?`Bots seen: ${r.bots.join(', ')}.`:'No bots seen.')+(r.sh?` ${n0(r.sh)} shared-chat messages from other channels left out.`:'');
- $('st').innerHTML=r.s.map(s=>`<tr><td>${E(s.d)}${s.g?' *':''}</td><td>${(s.m/60).toFixed(1)}</td><td>${n0(s.v)}</td><td>${n0(s.p)}</td><td>${f1(s.c)}</td><td>${f1(s.h)}</td><td>${n0(s.u)}</td><td>${n0(s.k)}</td><td>${pc(s.k/s.v)}</td></tr>`).join('');
+ $('st').innerHTML=r.s.map(s=>`<tr><td>${E(s.d)}${s.g?' *':''}</td><td class="l"><a href="${graph(id,s.id)}" target="_blank" rel="noopener">TwitchTracker</a> <a href="https://sullygnome.com/channel/stream/${s.id}" target="_blank" rel="noopener">SullyGnome</a></td><td>${(s.m/60).toFixed(1)}</td><td>${n0(s.v)}</td><td>${n0(s.p)}</td><td>${f1(s.c)}</td><td>${f1(s.h)}</td><td>${n0(s.u)}</td><td>${n0(s.k)}</td><td>${pc(s.k/s.v)}</td></tr>`).join('');
  $('star').hidden=!r.s.some(s=>s.g);bars();sus(r);time(r);top10(id,r)};
 // ---- over time: viewers and chatters as a share of their own average, so both fit one scale ----
 let cur,full=[],gp=[];
@@ -254,7 +256,8 @@ const bars=()=>{const W=$('cplot').clientWidth;if(!W||!ps.length)return;const L=
  $('csvg').setAttribute('height',Z*(h+g)+20);
  $('csvg').innerHTML=M.map(([t,,f],k)=>{const y=k*(h+g)+24,mx=Math.max(...ps.map(f))||1;return`<text class="n" x="0" y="${y-8}">${t}</text><line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-7}" y="${y+10}" text-anchor="end">${f1(mx).replace('.0','')}</text><line x1="${L}" x2="${W}" y1="${y+h}" y2="${y+h}" stroke="var(--mid)"/>`+ps.map((s,i)=>{const H=f(s)/mx*h;return`<rect data-i="${i}" x="${X(i)+(w>4?1:0)}" y="${y+h-H}" width="${Math.max(1,w-(w>4?2:.4))}" height="${H}" rx="${w>9?3:0}" fill="var(--${k==3&&s.minutes>=90&&s.peak_viewers<1.2*s.avg_viewers?'bad':'acc'})"/>`}).join('')}).join('')+`<text x="${L}" y="${Z*(h+g)+12}">${nice(ps[0].day)}</text>${n*w>240?`<text x="${L+n*w}" y="${Z*(h+g)+12}" text-anchor="end">${nice(ps[n-1].day)}</text>`:''}`};
 $('csvg').onpointermove=e=>{const b=$('csvg').getBoundingClientRect(),i=Math.floor((e.clientX-b.left-bs[1])/bs[0]),s=ps[i],t=$('ctip');for(const q of $('csvg').querySelectorAll('rect'))q.style.opacity=!s||q.dataset.i==i?1:.45;if(!s){t.style.display='none';return}
- t.innerHTML=`<b>${nice(s.day)}</b>, ${(s.minutes/60).toFixed(1)} hours<br>${n0(s.avg_viewers)} average viewers, peak ${n0(s.peak_viewers)}<br>${f1(s.human/s.minutes)} human chats/min<br>${f1(s.chatters_hour)} unique chatters an hour`;t.style.display='block';t.style.left=Math.max(0,Math.min(e.clientX-b.left+14,b.width-t.offsetWidth))+'px';t.style.top=(e.clientY-b.top+14)+'px'};
+ t.innerHTML=`<b>${nice(s.day)}</b>, ${(s.minutes/60).toFixed(1)} hours<br>${n0(s.avg_viewers)} average viewers, peak ${n0(s.peak_viewers)}<br>${f1(s.human/s.minutes)} human chats/min<br>${f1(s.chatters_hour)} unique chatters an hour<br>Click for the full viewer graph`;t.style.display='block';t.style.left=Math.max(0,Math.min(e.clientX-b.left+14,b.width-t.offsetWidth))+'px';t.style.top=(e.clientY-b.top+14)+'px'};
+$('csvg').onclick=e=>{const s=ps[Math.floor((e.clientX-$('csvg').getBoundingClientRect().left-bs[1])/bs[0])];if(s)open(graph(who,s.id),'_blank','noopener')};
 $('csvg').onpointerleave=()=>{$('ctip').style.display='none';for(const q of $('csvg').querySelectorAll('rect'))q.style.opacity=1};
 // On small screens the calendar starts folded so the data comes first
 const small=matchMedia('(max-width:1239px)');$('cald').open=!small.matches;small.onchange=()=>$('cald').open=!small.matches;

@@ -3,7 +3,7 @@
 <title>StreamChatters</title>
 <meta name="description" content="Average viewers, chat speed and unique chatters for VRChat streamers on Twitch, with bots and the streamer removed, for any dates you pick.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=28"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
+<link rel="stylesheet" href="assets/style.css?v=29"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
 <header><div><a class="brand" href="#">StreamChatters</a><span class="dim s" id="sub">VRChat streamers on Twitch: chat compared with viewers</span></div>
 <div class="r"><span class="dim s" id="upd"></span><button id="theme" title="Switch between dark and light">Light</button></div></header>
 <div class="top"><aside><details class="cal" id="cald" open><summary><span id="rng" aria-live="polite">Dates</span><span class="chg"></span></summary>
@@ -54,12 +54,12 @@
 <div class="scroll" id="mwrap"><table><thead><tr><th>Month</th><th>Streams</th><th>Viewers</th><th>Change</th><th>Chatters/hour</th><th>Change</th><th>Human chats/min</th><th class="l">What happened</th></tr></thead><tbody id="mt"></tbody></table></div>
 <label id="mlab">Any stat by month<select id="mstat"></select></label><div id="mplot"><svg id="msvg" width="100%" role="img" aria-label="The chosen stat by month"></svg></div></div>
 <h2>Top 10 chatters</h2><p class="s dim">Share of all chat, bots and streamer included. <span id="tshare"></span></p><ol id="top"></ol>
-<h2>Every stream</h2><div id="cplot"><svg id="csvg" width="100%" role="img" aria-label="Viewers, human chats per minute, unique chatters and peak above average for each stream, also in the stream list"></svg><div id="ctip" class="tip"></div></div>
-<details><summary>Stream list</summary><div class="scroll" tabindex="0" role="region" aria-label="Streams"><table><thead><tr><th>Stream</th><th>Hours</th><th>Average viewers</th><th>Peak</th><th>Chats/min</th><th>Human/min</th><th>Unique chatters</th><th>Unique per hour</th><th>Hourly % of viewers</th></tr></thead><tbody id="st"></tbody></table></div><p class="s dim" id="star">* also played another game</p></details>
+<h2>Every stream</h2><p class="s dim">Click a bar to open that stream’s minute-by-minute viewer graph on TwitchTracker. The links are also in the stream list below.</p><div id="cplot"><svg id="csvg" width="100%" role="img" aria-label="Viewers, human chats per minute, unique chatters and peak above average for each stream, also in the stream list"></svg><div id="ctip" class="tip"></div></div>
+<details><summary>Stream list</summary><div class="scroll" tabindex="0" role="region" aria-label="Streams"><table><thead><tr><th>Stream</th><th class="l">Viewer graph</th><th>Hours</th><th>Average viewers</th><th>Peak</th><th>Chats/min</th><th>Human/min</th><th>Unique chatters</th><th>Unique per hour</th><th>Hourly % of viewers</th></tr></thead><tbody id="st"></tbody></table></div><p class="s dim" id="star">* also played another game</p></details>
 <details><summary>All numbers</summary><div id="stats"></div><p class="s dim" id="pbots"></p></details></div></div>
 </section></div>
 <footer class="s dim">Odd numbers aren’t proof of viewbotting. Not affiliated with Twitch or VRChat. <a href="https://github.com/SepiHub/StreamChatters">Source and data</a></footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.min.js" integrity="sha512-laAM/mJRoxfgUSDOnpAVE3GGgawvUZ8wQU79lX5sT55mdIKhmc5mOEIy5HcJSAy4K78sQs29wJAr+3GMQUAuMg==" crossorigin="anonymous"></script>
-<script src="assets/app.js?v=28"></script>
+<script src="assets/app.js?v=29"></script>
 </body></html>

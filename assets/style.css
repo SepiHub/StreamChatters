@@ -89,3 +89,4 @@ header .brand,#upd{white-space:nowrap}@container(max-width:520px){#top b{width:5
 #ranks ul{list-style:none;margin:0;padding:0;font-size:14.5px;display:grid;gap:3px;align-content:start}#ranks ul li>b:first-child{color:var(--bad);margin-right:4px}#ranks ul .ok>b:first-child{color:var(--good)}
 #ranks dl{grid-column:1/3;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}#ranks dl div{display:flex;flex-direction:column;justify-content:space-between;padding:6px 9px;border-radius:8px;background:color-mix(in srgb,var(--t,transparent 0%),var(--soft))}#ranks dt{font-weight:400;font-size:12.5px;line-height:1.25;color:var(--dim)}#ranks dl div:not([class=""]) dt{color:var(--ink)}#ranks dd{font-weight:600;font-size:15px}
 @container(max-width:640px){#ranks>li{grid-template-columns:minmax(0,1fr)}#ranks dl{grid-column:1}}
+#csvg{cursor:pointer}#pbody :is(th,td).l{text-align:left}
