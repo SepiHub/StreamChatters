@@ -58,7 +58,7 @@ const C=[['n','Channel',r=>E(r.n)],
 ['slen','Stream length',r=>r.slen.toFixed(1)+' h','Average length of a stream.'],
 ['lang','Language',r=>E(r.lang)],
 ['lastd','Last stream',r=>nice(r.lastd),'Most recent stream in the selected dates.'],
-['sus','Sus score',r=>r.sus==null?'–':r.sus.toFixed(1),'Strength of all the red signs on the streamer’s page added together. Signs about viewers against chat count in full, signs about how people chat or steady viewers from stream to stream count half. Needs 3 streams. A place to start looking, not a verdict.'],
+['sus','Sus score',r=>r.sus==null?'–':r.sus.toFixed(1),'Strength of all the red signs on the streamer’s page added together. Many viewers with few chatters or slow chat counts the most. Scores shrink for small channels and grow above 300 viewers. Many messages per chatter or repeated messages don’t count: that’s just a chattier crowd. Needs 3 streams. A place to start looking, not a verdict.'],
 ['gv','Viewers vs month before',r=>sn(r.gv),'Viewers in the typical (middle) stream of the latest month, compared with the month before. A month counts once it has 3 streams and 5 hours.'],
 ['gu','Chatters vs month before',r=>sn(r.gu),'The same for unique chatters per hour.'],
 ['gap','Chatters missing after a viewer jump',r=>sn(r.gap),'When viewers rise by 30% or more from one month to the next, how far the number of chatters falls short of what that growth normally brings. Shows the worst month.'],
@@ -76,7 +76,7 @@ const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('
  vis.sort((a,b)=>{const x=a[key],y=b[key];return x==null?1:y==null?-1:(typeof x=='string'?x.localeCompare(y):x-y)*dir})};
 // ---- shading: how far a number is from normal for that many viewers. Red when it is off the way fake viewers or
 // fake chat would push it, green when it is off the other way, blue when it is just unusual. Plain totals are not shaded. ----
-const RED={fl:-1,stv:-1,stp:-1,um:-1,h:-1,c:-1,u:-1,uh:-1,ul:-1,h100:-1,um100:-1,xu:-1,xh:-1,uv:-1,sub:-1,stay:-1,vf:1,quiet:1,top:1,mpc:1,one:1,dup:1},ODD=['chg','bot','self','first','fs','rep','emo','len','cmd','pk','cv','pr','vip','mod','subs','gifts','bits','raids','raiders','to'],SAME={xu:'uh',xh:'h'},RATIO=['uv','cv','vf','stv','stp'];
+const RED={fl:-1,stv:-1,stp:-1,um:-1,h:-1,c:-1,u:-1,uh:-1,ul:-1,h100:-1,um100:-1,xu:-1,xh:-1,uv:-1,sub:-1,stay:-1,vf:1,quiet:1,one:1},ODD=['chg','top','mpc','dup','bot','self','first','fs','rep','emo','len','cmd','pk','cv','pr','vip','mod','subs','gifts','bits','raids','raiders','to'],SAME={xu:'uh',xh:'h'},RATIO=['uv','cv','vf','stv','stp'];
 const flat=(k,x)=>k=='fl'?Math.log(Math.max(x-1,.02)):k=='chg'?Math.asin(Math.sqrt(Math.min(1,Math.max(0,-x/100)))):PCT.includes(k)&&!RATIO.includes(k)?Math.asin(Math.sqrt(Math.min(1,x))):ODD.includes(k)&&!RATIO.includes(k)?Math.log(x+1):Math.log(Math.max(x,.01));
 let N={};
 const norm=rows=>{for(const k of [...Object.keys(RED),...ODD]){if(SAME[k])continue;const q=rows.filter(r=>r[k]!=null),x=q.map(r=>Math.log(r.v)),y=q.map(r=>flat(k,r[k])),sl=[];for(let i=0;i<x.length;i++)for(let j=0;j<i;j++)if(Math.abs(x[i]-x[j])>.1)sl.push((y[i]-y[j])/(x[i]-x[j]));if(!sl.length)continue;
@@ -84,20 +84,24 @@ const norm=rows=>{for(const k of [...Object.keys(RED),...ODD]){if(SAME[k])contin
   // spread on each side separately: many stats have a long tail on one side
   side=s=>{const q=d.map(t=>t*s).filter(t=>t>0);return Math.max(least,q.length?med(q)*1.4826:0)};N[k]={a,b,up:side(1),dn:side(-1)}}};
 const score=(r,k)=>{k=SAME[k]||k;const n=N[k];if(!n||r[k]==null)return 0;const d=flat(k,r[k])-n.a-n.b*Math.log(r.v);return d/(d>0?n.up:n.dn)};
-const shade=(r,k)=>{if(k=='pat')return[{'Few chatters':'r2','Slow chat':'r1','Chat from few people':'r2','Very active':'g1'}[r.pat]||'',''];if(k=='sus')return[r.sus?susc(r.sus):'',r.bad?.map(b=>b[2]).join(', ')||''];
+const shade=(r,k)=>{if(k=='pat')return[{'Few chatters':'r2','Slow chat':'r1','Chat from few people':'b1','Very active':'g1'}[r.pat]||'',''];if(k=='sus')return[r.sus?susc(r.sus):'',r.bad?.map(b=>b[2]).join(', ')||''];
  if(k=='gap'&&r.gapz>=2||k=='odd'&&r.odd)return[k=='odd'?'r'+Math.min(3,r.odd):lvl(r.gapz),k=='odd'?'See this streamer’s page for which months':`Viewers grew in ${mname(r.gapm)}, chatters didn’t keep up`];if(k=='spk'&&r.spk)return['b'+Math.min(3,r.spk),'Streams far above the month’s typical one'];if(k=='jmp'&&r.jmp>=75)return['b1','A big jump; see whether chatters followed'];
  if(!(k in RED||ODD.includes(k)))return['',''];const z=score(r,k),d=Math.abs(z);if(d<1.5)return['',''];
- const up=k=='chg'?z<0:z>0,c=k in RED?(z*RED[k]>0?'r':'g'):'b';return[c+(d<2.5?1:d<3.5?2:3),`${d<2.5?'Unusually':d<3.5?'Very':'Extremely'} ${up?'high':'low'} for this many viewers`]};
+ const up=k=='chg'?z<0:z>0,c=k in RED?(z*RED[k]>0?'r':'g'):'b',L=(d<2.5?1:d<3.5?2:3)-(c=='r'&&r.v<200?1:0);if(!L)return['',''];return[c+L,`${d<2.5?'Unusually':d<3.5?'Very':'Extremely'} ${up?'high':'low'} for this many viewers`]};
 // stats that measure the same thing count once on a streamer's page
-const SIGNS=[['Viewers barely move during streams','viewers rise and fall naturally','fl'],['Nearly the same viewers every stream','viewers vary from stream to stream','stv stp'],['Few chatters','plenty of chatters','um um100 uh uv u ul'],['Slow chat','fast chat','h h100 quiet'],['Few subscribers','many subscribers','sub'],['People leave quickly','people stick around','stay'],['Many one-message accounts','few one-message accounts','one'],['Chat comes from few people','chat spread over many people','top mpc'],['Repeated messages','little repeated text','dup'],['Many viewers for so few followers','plenty of followers for the viewers','vf']];
+const SIGNS=[['Viewers barely move during streams','viewers rise and fall naturally','fl'],['Nearly the same viewers every stream','viewers vary from stream to stream','stv stp'],['Few chatters','plenty of chatters','um um100 uh uv u ul'],['Slow chat','fast chat','h h100 quiet'],['Few subscribers','many subscribers','sub'],['People leave quickly','people stick around','stay'],['Many one-message accounts','few one-message accounts','one'],['Many viewers for so few followers','plenty of followers for the viewers','vf']];
 const typical=(r,k)=>{const n=N[k],y=n.a+n.b*Math.log(r.v);return PCT.includes(k)&&!RATIO.includes(k)?Math.sin(Math.max(0,y))**2:k=='fl'?1+Math.exp(y):Math.exp(y)};
 // One score per channel: the strength of each red sign added up. Signs about viewers against chat count in full, signs about
 // how people chat count half, because plenty of real communities spam or have a few very loud regulars. So does having
 // nearly the same viewers every stream: a loyal audience on a fixed schedule can look like that too.
 const CORE=['Viewers barely move during streams','Few chatters','Slow chat','Many viewers for so few followers','Viewers jumped, chatters didn’t follow','Viewers dropped, chatters didn’t'];
-const judge=r=>{const{bad,good}=signs(r);r.bad=bad;r.good=good;r.sus=r.ns<3?null:bad.reduce((t,b)=>t+Math.min(b[0],5)*(CORE.includes(b[2])?1:.5),0)};
-const RANKSTATS='v ns fl stv uh um100 h quiet top mpc one sub stay dup vf gv gu raiders'.split(' ');
-const podium=()=>{const L=R.filter(r=>r.sus!=null&&r.bad.length>1&&r.bad.some(b=>CORE.includes(b[2]))).sort((a,b)=>b.sus-a.sus).slice(0,20);
+// Lots of viewers with little chat is the clearest sign, so it counts the most. Small channels rarely bot, so the whole score
+// shrinks below 300 viewers (a third at 100) and grows a little above it (up to 1.3x at 1,000).
+const CHAT=['Few chatters','Slow chat'],LN=Math.log;
+const sizew=v=>.33+.67*Math.min(1,Math.max(0,LN(v/100)/LN(3)))+.3*Math.min(1,Math.max(0,LN(v/300)/LN(10/3)));
+const judge=r=>{const{bad,good}=signs(r);r.bad=bad;r.good=good;r.sus=r.ns<3?null:sizew(r.v)*bad.reduce((t,b)=>t+Math.min(b[0],5)*(CHAT.includes(b[2])?1.5:CORE.includes(b[2])?1:.5),0)};
+const RANKSTATS='v ns fl stv uh um100 h h100 quiet one sub stay vf gv gu raiders'.split(' ');
+const podium=()=>{const L=R.filter(r=>r.sus>=3&&r.bad.length>1&&r.bad.some(b=>CORE.includes(b[2]))).sort((a,b)=>b.sus-a.sus).slice(0,20);
  $('podium').innerHTML=L.slice(0,5).map((r,i)=>`<li><a href="${link(r.id)}"><b>${i+1}. ${E(r.n)}</b><span class="${susc(r.sus)}">${r.sus.toFixed(1)}</span><small>${r.bad[0][2]}</small></a></li>`).join('')||'<li class="none">Nobody stands out on these dates.</li>';
  $('ranks').innerHTML=L.map((r,i)=>`<li><div class="who"><i>${i+1}</i><div><a href="${link(r.id)}">${E(r.n)}</a><small>${n0(r.v)} viewers, ${r.ns} streams</small></div><span class="${susc(r.sus)}">${r.sus.toFixed(1)}</span></div>
  <ul>${r.bad.map(b=>`<li><b>${b[2]}</b> ${b[3]} <span class="dim">(${b[4][0].toLowerCase()+b[4].slice(1)})</span></li>`).join('')}${r.good.length?`<li class="ok"><b>In their favour</b> ${r.good.join(', ')}</li>`:''}</ul>
