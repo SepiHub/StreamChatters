@@ -55,6 +55,7 @@ const C=[['n','Channel',r=>E(r.n)],
 ['slen','Stream length',r=>r.slen.toFixed(1)+' h','Average length of a stream.'],
 ['lang','Language',r=>E(r.lang)],
 ['lastd','Last stream',r=>nice(r.lastd),'Most recent stream in the selected dates.'],
+['sus','Sus score',r=>r.sus==null?'–':r.sus.toFixed(1),'Strength of all the red signs on the streamer’s page added together. Signs about viewers against chat count in full, signs about how people chat count half. Needs 3 streams. A place to start looking, not a verdict.'],
 ['gv','Viewers vs month before',r=>sn(r.gv),'Viewers in the typical (middle) stream of the latest month, compared with the month before. A month counts once it has 3 streams and 5 hours.'],
 ['gu','Chatters vs month before',r=>sn(r.gu),'The same for unique chatters per hour.'],
 ['gap','Chatters missing after a viewer jump',r=>sn(r.gap),'When viewers rise by 30% or more from one month to the next, how far the number of chatters falls short of what that growth normally brings. Shows the worst month.'],
@@ -63,7 +64,7 @@ const C=[['n','Channel',r=>E(r.n)],
 ['spk','One-off spikes',r=>r.spk==null?'–':r.spk,'Streams with at least 4 times the viewers of that month’s typical stream. Often a Twitch front page spot, an event or a huge raid, so they don’t count as odd months.'],
 ['jmon','Month of that jump',r=>r.jmon?mname(r.jmon):'–']];
 // columns in table order; the headings double as jump buttons over the table
-const G=[['Main','v um c h u h100 um100 chg bot self xu pat'],['Viewers','p pr cv vh fol vf'],['Growth','gv gu gap odd jmp jmon spk'],['Chat speed','xh pk quiet msgs hm'],['Chatters','uh uv ul one first fs stay sub vip mod top mpc'],['Messages','rep emo len dup cmd'],['Support','subs gifts bits raids raiders to'],['Streams','ns hrs slen lastd lang']].map(([t,k])=>[t,k.split(' ').map(k=>C.find(c=>c[0]==k))]);
+const G=[['Main','v sus um c h u h100 um100 chg bot self xu pat'],['Viewers','p pr cv vh fol vf'],['Growth','gv gu gap odd jmp jmon spk'],['Chat speed','xh pk quiet msgs hm'],['Chatters','uh uv ul one first fs stay sub vip mod top mpc'],['Messages','rep emo len dup cmd'],['Support','subs gifts bits raids raiders to'],['Streams','ns hrs slen lastd lang']].map(([t,k])=>[t,k.split(' ').map(k=>C.find(c=>c[0]==k))]);
 const TEXT=['pat','lang','lastd','jmon'],PCT=['uv','top','one','sub','dup','cmd','bot','self','cv','vf','quiet','stay','first','rep','emo'],COLS=[C[0],...G.flatMap(g=>g[1])];
 let R=[],S=[],CH={},F,from='',to='',month,key='v',dir=-1,near,who='',m='uh',vis=[];
 const span=()=>from==first&&to==last?'':`${from}_${to}`,link=id=>'#'+id+(span()?'/'+span():'');
@@ -80,16 +81,29 @@ const norm=rows=>{for(const k of [...Object.keys(RED),...ODD]){if(SAME[k])contin
   // spread on each side separately: many stats have a long tail on one side
   side=s=>{const q=d.map(t=>t*s).filter(t=>t>0);return Math.max(least,q.length?med(q)*1.4826:0)};N[k]={a,b,up:side(1),dn:side(-1)}}};
 const score=(r,k)=>{k=SAME[k]||k;const n=N[k];if(!n||r[k]==null)return 0;const d=flat(k,r[k])-n.a-n.b*Math.log(r.v);return d/(d>0?n.up:n.dn)};
-const shade=(r,k)=>{if(k=='pat')return[{'Few chatters':'r2','Slow chat':'r1','Chat from few people':'r2','Very active':'g1'}[r.pat]||'',''];
+const shade=(r,k)=>{if(k=='pat')return[{'Few chatters':'r2','Slow chat':'r1','Chat from few people':'r2','Very active':'g1'}[r.pat]||'',''];if(k=='sus')return[r.sus?susc(r.sus):'',r.bad?.map(b=>b[2]).join(', ')||''];
  if(k=='gap'&&r.gapz>=2||k=='odd'&&r.odd)return[k=='odd'?'r'+Math.min(3,r.odd):lvl(r.gapz),k=='odd'?'See this streamer’s page for which months':`Viewers grew in ${mname(r.gapm)}, chatters didn’t keep up`];if(k=='spk'&&r.spk)return['b'+Math.min(3,r.spk),'Streams far above the month’s typical one'];if(k=='jmp'&&r.jmp>=75)return['b1','A big jump; see whether chatters followed'];
  if(!(k in RED||ODD.includes(k)))return['',''];const z=score(r,k),d=Math.abs(z);if(d<1.5)return['',''];
  const up=k=='chg'?z<0:z>0,c=k in RED?(z*RED[k]>0?'r':'g'):'b';return[c+(d<2.5?1:d<3.5?2:3),`${d<2.5?'Unusually':d<3.5?'Very':'Extremely'} ${up?'high':'low'} for this many viewers`]};
 // stats that measure the same thing count once on a streamer's page
 const SIGNS=[['Few chatters','plenty of chatters','um um100 uh uv u ul'],['Slow chat','fast chat','h h100 quiet'],['Few subscribers','many subscribers','sub'],['People leave quickly','people stick around','stay'],['Many one-message accounts','few one-message accounts','one'],['Chat comes from few people','chat spread over many people','top mpc'],['Repeated messages','little repeated text','dup'],['Many viewers for so few followers','plenty of followers for the viewers','vf']];
 const typical=(r,k)=>{const n=N[k],y=n.a+n.b*Math.log(r.v);return PCT.includes(k)&&!RATIO.includes(k)?Math.sin(Math.max(0,y))**2:Math.exp(y)};
-const sus=r=>{const bad=[],good=[];for(const[t,g,ks]of SIGNS){const q=ks.split(' ').map(k=>[score(r,k)*RED[k],k]).sort((a,b)=>b[0]-a[0]),[z,k]=q[0],d=C.find(c=>c[0]==k);if(z>=1.5)bad.push([z,shade(r,k)[0],t,`${d[1]}: <b>${d[2](r)}</b>`,`Normal at this size: ${d[2]({[k]:typical(r,k)})}`]);else if(q[q.length-1][0]<=-1.5)good.push(g)}
+// One score per channel: the strength of each red sign added up. Signs about viewers against chat count in full, signs about
+// how people chat count half, because plenty of real communities spam or have a few very loud regulars.
+const CORE=['Few chatters','Slow chat','Many viewers for so few followers','Viewers jumped, chatters didn’t follow','Viewers dropped, chatters didn’t'];
+const judge=r=>{const{bad,good}=signs(r);r.bad=bad;r.good=good;r.sus=r.ns<3?null:bad.reduce((t,b)=>t+Math.min(b[0],5)*(CORE.includes(b[2])?1:.5),0)};
+const RANKSTATS='v ns uh um100 h quiet top mpc one sub stay dup vf gv gu raiders'.split(' ');
+const podium=()=>{const L=R.filter(r=>r.sus!=null&&r.bad.length>1&&r.bad.some(b=>CORE.includes(b[2]))).sort((a,b)=>b.sus-a.sus).slice(0,20);
+ $('podium').innerHTML=L.slice(0,5).map((r,i)=>`<li><a href="${link(r.id)}"><b>${i+1}. ${E(r.n)}</b><span class="${susc(r.sus)}">${r.sus.toFixed(1)}</span><small>${r.bad[0][2]}</small></a></li>`).join('')||'<li class="none">Nobody stands out on these dates.</li>';
+ $('ranks').innerHTML=L.map((r,i)=>`<li><div class="who"><i>${i+1}</i><div><a href="${link(r.id)}">${E(r.n)}</a><small>${n0(r.v)} viewers, ${r.ns} streams</small></div><span class="${susc(r.sus)}">${r.sus.toFixed(1)}</span></div>
+ <ul>${r.bad.map(b=>`<li><b>${b[2]}</b> ${b[3]} <span class="dim">(${b[4][0].toLowerCase()+b[4].slice(1)})</span></li>`).join('')}${r.good.length?`<li class="ok"><b>In their favour</b> ${r.good.join(', ')}</li>`:''}</ul>
+ <dl>${RANKSTATS.slice(2).map(k=>{const d=C.find(c=>c[0]==k),[s,t]=shade(r,k);return`<div class="${s}" title="${t}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd></div>`}).join('')}</dl></li>`).join('');
+ $('ranked').hidden=$('pmore').hidden=!L.length;$('rankn').textContent=`Top ${L.length} suspicious, and why`;$('pmore').textContent=`See top ${L.length} and why`};
+const susc=x=>x>=10?'r3':x>=6?'r2':x>=3?'r1':'';
+const signs=r=>{const bad=[],good=[];for(const[t,g,ks]of SIGNS){const q=ks.split(' ').map(k=>[score(r,k)*RED[k],k]).sort((a,b)=>b[0]-a[0]),[z,k]=q[0],d=C.find(c=>c[0]==k);if(z>=1.5)bad.push([z,shade(r,k)[0],t,`${d[1]}: <b>${d[2](r)}</b>`,`Normal at this size: ${d[2]({[k]:typical(r,k)})}`]);else if(q[q.length-1][0]<=-1.5)good.push(g)}
  for(const way of['up','down']){const p=r.pairs.filter(q=>oddity(q)==way).sort((a,b)=>Math.abs(b.e)-Math.abs(a.e))[0];if(p){const z=Math.abs(p.e)/GS;bad.push([z,lvl(z),way=='up'?'Viewers jumped, chatters didn’t follow':'Viewers dropped, chatters didn’t',`${mname(p.b.m)}: viewers <b>${sg(pct(p.dv))}</b>, chatters <b>${sg(pct(p.du))}</b>`,`Normal for that change: chatters ${sg(pct(F.uh.b*p.dv))}`])}}
- bad.sort((a,b)=>b[0]-a[0]);
+ bad.sort((a,b)=>b[0]-a[0]);return{bad,good}};
+const sus=r=>{const{bad,good}=r;
  $('sus').innerHTML=bad.slice(0,5).map(([,c,t,a,n])=>`<li class="${c}"><b>${t}</b><span>${a}</span><span class="dim">${n}</span></li>`).join('')||'<li class="none">No suspicious numbers on these dates.</li>';
  $('fine').textContent=(good.length?`Looks healthy: ${good.join(', ')}. `:'')+(r.ns<3?`Based on only ${r.ns} ${r.ns==1?'stream':'streams'}, so don’t read much into it.`:'')};
 const START=new Set(G.map(g=>g[1][0][0])),kc=c=>`k-${c[0]}${TEXT.includes(c[0])?' l':''}${START.has(c[0])?' gs':''}`;
@@ -98,6 +112,7 @@ const table=()=>{pick();
  $('b').innerHTML=vis.map(r=>`<tr>${COLS.map((c,i)=>i?(([s,t])=>`<td class="${kc(c)} ${s}"${t?` title="${t}"`:''}>${c[2](r)}</td>`)(shade(r,c[0])):`<td><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${COLS.length}" ><span class="none">${R.length?'No channel matches.':'No streams on these dates.'}</span></td></tr>`;
  $('cnt').textContent=vis.length<R.length?`Showing ${vis.length} of ${R.length} channels.`:'';
  if(!$('chart').hidden)draw()};
+$('pmore').onclick=()=>$('ranked').scrollIntoView();
 $('jump').innerHTML=G.map((g,i)=>`<button data-g="${i}">${g[0]}</button>`).join('');
 const colX=g=>$('tw').scrollLeft+$('h').querySelector('.k-'+g[1][0][0]).getBoundingClientRect().left-$('h').firstChild.getBoundingClientRect().right;
 $('jump').onclick=e=>{const i=e.target.dataset.g;if(i){$('tw').scrollLeft=colX(G[i]);held=$('tw').scrollLeft;light(+i)}};
@@ -144,7 +159,7 @@ const group=list=>{const by={};for(const s of list)(by[s.login]??=[]).push(s);
 // Theil-Sen line on a log-log scale: a few extreme channels can't bend it
 const fit=(rows,k)=>{const x=rows.map(r=>Math.log(r.v)),y=rows.map(r=>Math.log(r[k])),sl=[];for(let i=0;i<x.length;i++)for(let j=0;j<i;j++)if(Math.abs(x[i]-x[j])>.1)sl.push((y[i]-y[j])/(x[i]-x[j]));const b=med(sl),a=med(y.map((q,i)=>q-b*x[i]));return{a:Math.exp(a),b,mad:med(y.map((q,i)=>Math.abs(q-b*x[i]-a)))*1.4826}};
 const rate=rows=>{for(const r of rows){growth(r);for(const k of ['h','uh','pm']){const f=F[k];r['z'+k]=Math.log(r[k]/(f.a*r.v**f.b))/f.mad;r['x'+k]=(r[k]/(f.a*r.v**f.b)-1)*100}r.xu=r.xuh;
- r.pat=r.zuh<-1.5?'Few chatters':r.zh<-1.5?'Slow chat':r.zpm>1.5&&r.zuh<.5?'Chat from few people':Math.max(r.zuh,r.zh)>1.5?'Very active':'Typical'}return rows};
+ r.pat=r.zuh<-1.5?'Few chatters':r.zh<-1.5?'Slow chat':r.zpm>1.5&&r.zuh<.5?'Chat from few people':Math.max(r.zuh,r.zh)>1.5?'Very active':'Typical';if(N.um)judge(r)}return rows};
 // ---- month to month. Chatters normally grow a little slower than viewers; b is how much slower, from the line over all
 // channels. Each month is its middle stream, so one front page spot or event doesn't make a whole month look odd; streams
 // far above that are counted as spikes. e is how far a month's chatters are off from what its change in viewers should bring. ----
@@ -167,7 +182,7 @@ const cal=()=>{const y=month.getFullYear(),mo=month.getMonth(),n=new Date(y,mo+1
  $('prev').disabled=k<=first.slice(0,7);$('next').disabled=k>=last.slice(0,7);paint()};
 const apply=()=>{R=rate(group(S.filter(s=>s.day>=from&&s.day<=to)));
  $('lead').textContent=`${n0(R.length)} channels, ${n0(R.reduce((t,r)=>t+r.ns,0))} streams, ${n0(sum(S.filter(s=>s.day>=from&&s.day<=to),'messages'))} messages. Click a name for details.`;
- const h=who?link(who):span()?'#'+span():location.pathname;try{history.replaceState(null,'',h)}catch{}who?person():table()};
+ const h=who?link(who):span()?'#'+span():location.pathname;try{history.replaceState(null,'',h)}catch{}if(who)person();else{podium();table()}};
 const set=(a,b)=>{[from,to]=[a,b].sort();paint()};
 $('days').onpointerdown=e=>{const d=e.target.closest('[data-d]')?.dataset.d;if(!d||e.button)return;e.target.releasePointerCapture?.(e.pointerId);drag=e.shiftKey?(d<from?to:from):d;set(drag,d)};
 addEventListener('pointermove',e=>{if(!drag)return;const d=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-d]')?.dataset.d;if(d)set(drag,d)});
