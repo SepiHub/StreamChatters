@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VRChat chat check</title>
+<title>StreamChatters</title>
 <meta name="description" content="Average viewers, chat speed and unique chatters for VRChat streamers on Twitch, with bots and the streamer removed, for any dates you pick.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
-<link rel="stylesheet" href="assets/style.css"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
-<header><h1>Which VRChat chats don’t match their viewer counts?</h1><button id="theme">Light theme</button></header>
+<link rel="stylesheet" href="assets/style.css?v=1"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
+<header><div><b class="brand">StreamChatters</b><h1>Which VRChat chats don’t match their viewer counts?</h1></div><button id="theme">Light theme</button></header>
 <p id="lead" class="dim">Loading the data…</p>
 <p id="upd"></p>
 <p><b>An odd number is a reason to look closer, not proof of viewbotting.</b> Raids, lurkers, sleep or DJ streams, emote-only or follower-only chat, embeds and language all move these numbers too.</p>
@@ -30,13 +30,13 @@
 <details open><summary>How to read this</summary><dl id="defs"></dl></details>
 <details><summary>Where the numbers come from</summary><p>Channels: everyone on SullyGnome who averaged over 100 viewers while playing VRChat for at least 10 hours in the 30 days before an update. Once added, a channel stays.</p>
 <p>Viewers: SullyGnome’s average and peak for each stream. Minute-by-minute viewer history was not available, so chat is matched to viewers stream by stream.</p>
-<p>Chat: public Twitch chat archives (logs.twitchmetrics.xyz and logs.cyex.app), cut to each stream’s start and end. Streams count if they included VRChat and ran at least an hour. Deleted messages may still be counted.</p>
+<p>Chat: public Twitch chat archives (logs.twitchmetrics.xyz, logs.cyex.app and logs.spanix.team), cut to each stream’s start and end. Streams count if they included VRChat and ran at least an hour. Deleted messages may still be counted.</p>
 <p>Left out: <span id="gaps">some</span> streams with a full hour of no messages at all, because that nearly always means the archive was down, not that chat was silent.</p>
 <p>Removed as bots: accounts with Twitch’s chat bot badge, well-known bots, and channel-specific bots checked by hand. Fake chatters can’t be recognised this way and still count as human. Messages mirrored from other channels by Shared Chat are left out.</p>
 <p>Normal for its size: a robust trend line fitted across all channels over every date in the database, so it means normal for VRChat, not for Twitch overall, and it stays put when you change dates. Coloured values sit more than 1.5 robust standard deviations from it. A single stream swings more than a month does, so expect more colour on short ranges.</p>
 <p>Streams belong to the day they started, in your own time zone.</p></details>
-<p class="s dim">Not affiliated with Twitch or VRChat. <a href="https://github.com/SepiHub/VRChatChatCheck">Source, data and update script</a></p>
+<p class="s dim">Not affiliated with Twitch or VRChat. <a href="https://github.com/SepiHub/StreamChatters">Source, data and update script</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.min.js" integrity="sha512-laAM/mJRoxfgUSDOnpAVE3GGgawvUZ8wQU79lX5sT55mdIKhmc5mOEIy5HcJSAy4K78sQs29wJAr+3GMQUAuMg==" crossorigin="anonymous"></script>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=1"></script>
 </body></html>
