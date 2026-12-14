@@ -3,7 +3,7 @@
 <title>StreamChatters</title>
 <meta name="description" content="Average viewers, chat speed and unique chatters for VRChat streamers on Twitch, with bots and the streamer removed, for any dates you pick.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=15"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
+<link rel="stylesheet" href="assets/style.css?v=19"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
 <header><div><a class="brand" href="#">StreamChatters</a><span class="dim s" id="sub">VRChat streamers on Twitch: chat compared with viewers</span></div>
 <div class="r"><span class="dim s" id="upd"></span><button id="theme" title="Switch between dark and light">Light</button></div></header>
 <div class="top"><aside><details class="cal" id="cald" open><summary><span id="rng" aria-live="polite">Dates</span><span class="chg"></span></summary>
@@ -23,7 +23,8 @@
 <label>Language<select id="lang"><option value="">Any</option></select></label>
 <button id="clear">Clear all</button><button id="copy">Copy as CSV</button>
 <div id="rulebox"><b class="s">Only show channels where</b><div id="rules"></div><button id="add">Add another stat</button></div></div>
-<div id="help" hidden><p>This compares how many people watch a streamer with how many really chat, after removing bots and the streamer’s own messages. <span class="lo">Orange</span> means far fewer chatters than normal for that many viewers, <span class="hi">blue</span> means far more.</p>
+<div id="help" hidden><p>This compares how many people watch a streamer with how many really chat, after removing bots and the streamer’s own messages.</p>
+<p>A shaded number is far from normal for a channel with that many viewers. <b class="r2 sw">Red</b> means it is off in the direction fake viewers or fake chat would push it, such as few chatters, hardly any subscribers or the same text over and over. The stronger the red, the further off it is. <b class="g2 sw">Green</b> means it is off the other way, which fake viewers wouldn’t cause. <b class="b2 sw">Blue</b> means unusual, but it says nothing about botting either way. One red number says little; several together say more. Hold the mouse over a shaded number to see why.</p>
 <p><b>An odd number is a reason to look closer, not proof of viewbotting.</b> Raids, lurkers, sleep or DJ streams, emote-only or follower-only chat, embeds and language all move these numbers too.</p>
 <details><summary>What each column means</summary><div id="defs"></div></details><details><summary>Where the numbers come from</summary><p>Channels: everyone on SullyGnome who averaged over 100 viewers while playing VRChat for at least 10 hours in the 30 days before an update. Once added, a channel stays.</p>
 <p>Viewers: SullyGnome’s average and peak for each stream. Minute-by-minute viewer history was not available, so chat is matched to viewers stream by stream.</p>
@@ -35,14 +36,16 @@
 <p>Streams belong to the day they started, in your own time zone.</p></details></div>
 <p class="s dim"><span id="lead">Loading the data…</span> <span id="cnt"></span></p>
 <div class="bar" id="jump" role="group" aria-label="Jump to columns"></div>
+<p class="s dim" id="legend"><i class="r1"></i><i class="r2"></i><i class="r3"></i> More like botting <i class="g1"></i><i class="g2"></i><i class="g3"></i> Less like botting <i class="b1"></i><i class="b2"></i><i class="b3"></i> Just unusual</p>
 <div class="scroll" id="tw" tabindex="0" role="region" aria-label="All channels, scrolls sideways"><table id="t"><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table></div>
 <div id="chart" hidden><div class="bar"><div class="seg" role="group" aria-label="Chart measure"><button id="mu" aria-pressed="true">Unique chatters per hour</button><button id="mh" aria-pressed="false">Human chats per minute</button></div></div>
 <div id="plot"><svg id="svg" role="img" aria-label="Scatter chart of average viewers against chat activity, also in the table"></svg><div id="tip" class="tip"></div></div>
-<div class="key"><span><i style="background:var(--lo)"></i>Well below normal</span><span><i style="background:var(--mid)"></i>Normal</span><span><i style="background:var(--hi)"></i>Well above normal</span><span>Line: typical channel at that size</span></div></div>
+<div class="key"><span><i style="background:var(--bad)"></i>Well below normal</span><span><i style="background:var(--mid)"></i>Normal</span><span><i style="background:var(--good)"></i>Well above normal</span><span>Line: typical channel at that size</span></div></div>
 </div>
 <div id="person" hidden><a id="back" href="#">← All channels</a><h1 id="pname"></h1><p class="s"><a id="ptw"></a><span id="pinfo" class="dim"></span></p>
 <p id="psum" class="s dim"></p><div id="tiles"></div>
-<div id="pbody"><h2>Top 10 chatters</h2><p class="s dim">Share of all chat, bots and streamer included. <span id="tshare"></span></p><ol id="top"></ol>
+<div id="pbody"><h2>Most suspicious</h2><p class="s dim">Compared with channels of the same size. A reason to look closer, not proof: raids, lurkers and chat settings can do this too.</p><ol id="sus"></ol><p class="s dim" id="fine"></p>
+<h2>Top 10 chatters</h2><p class="s dim">Share of all chat, bots and streamer included. <span id="tshare"></span></p><ol id="top"></ol>
 <h2>Every stream</h2><div id="cplot"><svg id="csvg" width="100%" role="img" aria-label="Viewers, human chats per minute and unique chatters for each stream, also in the stream list"></svg><div id="ctip" class="tip"></div></div>
 <details><summary>Stream list</summary><div class="scroll" tabindex="0" role="region" aria-label="Streams"><table><thead><tr><th>Stream</th><th>Hours</th><th>Average viewers</th><th>Peak</th><th>Chats/min</th><th>Human/min</th><th>Unique chatters</th><th>Unique per hour</th><th>Hourly % of viewers</th></tr></thead><tbody id="st"></tbody></table></div><p class="s dim" id="star">* also played another game</p></details>
 <details><summary>All numbers</summary><div id="stats"></div><p class="s dim" id="pbots"></p></details></div></div>
@@ -50,5 +53,5 @@
 <footer class="s dim">Odd numbers aren’t proof of viewbotting. Not affiliated with Twitch or VRChat. <a href="https://github.com/SepiHub/StreamChatters">Source and data</a></footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.min.js" integrity="sha512-laAM/mJRoxfgUSDOnpAVE3GGgawvUZ8wQU79lX5sT55mdIKhmc5mOEIy5HcJSAy4K78sQs29wJAr+3GMQUAuMg==" crossorigin="anonymous"></script>
-<script src="assets/app.js?v=15"></script>
+<script src="assets/app.js?v=19"></script>
 </body></html>
