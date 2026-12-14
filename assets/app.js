@@ -3,11 +3,11 @@ const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'
 const pc=x=>x==null?'–':(x*100).toFixed(x<.0995?1:0)+'%',f1=x=>x>=100?Math.round(x).toLocaleString():x.toFixed(1),n0=x=>Math.round(x).toLocaleString(),sg=x=>{const v=Math.round(x);return(v>0?'+':v<0?'−':'')+Math.abs(v)+'%'};
 const cls=z=>z<-1.5?'lo':z>1.5?'hi':'';
 const C=[['n','Channel',r=>E(r.n)],
-['v','Average viewers',r=>n0(r.v),'Time-weighted average across the streams in the selected dates.'],
-['c','Chats per minute',r=>f1(r.c),'Every message typed in the channel, including bots and the streamer.'],
-['h','Human chats per minute',r=>f1(r.h),'The same, with chat bots and the streamer’s own messages removed.'],
+['v','Avg viewers',r=>n0(r.v),'Time-weighted average across the streams in the selected dates.'],
+['c','Chats/min',r=>f1(r.c),'Every message typed in the channel, including bots and the streamer.'],
+['h','Human chats/min',r=>f1(r.h),'The same, with chat bots and the streamer’s own messages removed.'],
 ['chg','Change',r=>sg(r.chg),'How far chat drops once bots and the streamer are removed.'],
-['u','Unique chatters per stream',r=>n0(r.u),'Different people who typed at least once, averaged per stream. Over a long stream this can pass the average viewer count, because viewers come and go.'],
+['u','Unique chatters',r=>n0(r.u),'Different people who typed at least once in a stream, on average. Over a long stream this can pass the average viewer count, because viewers come and go.'],
 ['uh','Unique chatters per hour',r=>n0(r.uh),'Different people who typed in a given hour, averaged over the stream. Fairer than the per-stream count, which grows with stream length.'],
 ['uv','Hourly chatters as % of viewers',r=>pc(r.uv),'Unique chatters per hour divided by average viewers. Inflated viewers push this down.'],
 ['xu','Chatters vs normal',r=>`<span class="${cls(r.zuh)}">${sg(r.xu)}</span>`,'Hourly unique chatters compared with the typical VRChat channel of the same size. Coloured when it is an outlier.'],
@@ -27,17 +27,25 @@ const C=[['n','Channel',r=>E(r.n)],
 ['fol','Followers',r=>n0(r.fol)],
 ['hrs','Hours streamed',r=>n0(r.hrs),'Hours in the streams counted here.'],
 ['ns','Streams',r=>r.ns]];
-let R=[],S=[],CH={},F,from='',to='',month,key='xu',dir=1,near,who='',m='uh',vis=[];
+let R=[],S=[],CH={},F,from='',to='',month,key='v',dir=-1,adv=false,full=false,near,who='',m='uh',vis=[];
 const span=()=>from==first&&to==last?'':`${from}_${to}`,link=id=>'#'+id+(span()?'/'+span():'');
 const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('lang').value,mn=+$('min').value||0;
  vis=R.filter(r=>(r.n.toLowerCase().includes(q)||r.id.includes(q))&&(!p||r.pat==p)&&(!l||r.lang==l)&&r.v>=mn);
  vis.sort((a,b)=>{const x=a[key],y=b[key];return x==null?1:y==null?-1:(typeof x=='string'?x.localeCompare(y):x-y)*dir})};
-const table=()=>{pick();$('h').innerHTML=C.map(c=>`<th scope="col"${c[0]=='pat'?' class="l"':''}${c[0]==key?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${c[0]}" title="${E(c[3]||'')}">${c[1]}${c[0]==key?(dir>0?' ↑':' ↓'):''}</button></th>`).join('');
- $('b').innerHTML=vis.map(r=>`<tr>${C.map((c,i)=>i?`<td${c[0]=='pat'?' class="l"':''}>${c[2](r)}</td>`:`<td><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${C.length}" style="text-align:left">No channel matches these filters.</td></tr>`;
- $('cnt').textContent=`${vis.length} of ${R.length} channels shown.`;draw()};
+const BASIC=['n','v','c','h','chg','u','xu'],PAGE=50;
+const table=()=>{pick();const D=adv?C:C.filter(c=>BASIC.includes(c[0])),L=full?vis:vis.slice(0,PAGE);
+ $('h').innerHTML=D.map(c=>`<th scope="col" class="k-${c[0]}${c[0]=='pat'?' l':''}"${c[0]==key?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${c[0]}" title="${E(c[3]||'')}">${c[1]}${c[0]==key?(dir>0?'\u00a0↑':'\u00a0↓'):''}</button></th>`).join('');
+ $('b').innerHTML=L.map(r=>`<tr>${D.map((c,i)=>i?`<td class="k-${c[0]}${c[0]=='pat'?' l':''}">${c[2](r)}</td>`:`<td><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${D.length}" style="text-align:left">${R.length?'No channel matches.':'No streams on these dates.'}</td></tr>`;
+ $('more').hidden=L.length==vis.length;$('more').textContent=`Show all ${vis.length} channels`;
+ $('tw').classList.toggle('wide',adv);if(!$('chart').hidden)draw()};
+const defs=()=>$('defs').innerHTML=C.filter(c=>c[3]&&(adv||BASIC.includes(c[0]))).map(c=>`<dt>${c[1]}</dt><dd>${c[3]}</dd>`).join('');
+$('more').onclick=()=>{full=true;table()};
+$('adv').onclick=()=>{adv=!adv;$('adv').ariaPressed=adv;$('filters').hidden=!adv;if(!adv){$('pat').value=$('lang').value='';$('min').value=0;if(!BASIC.includes(key)){key='v';dir=-1}}defs();table();try{localStorage.adv=adv?1:''}catch{}};
+$('why').onclick=()=>{const o=$('help').hidden;$('help').hidden=!o;$('why').ariaExpanded=o;$('why').textContent=o?'Hide help':'What is this?'};
+for(const [i,c] of [['vt',false],['vc',true]])$(i).onclick=()=>{$('chart').hidden=!c;$('tw').hidden=c;$('vt').ariaPressed=!c;$('vc').ariaPressed=c;c?($('more').hidden=true,draw()):table()};
 let pts=[];
 const f0=v=>F[m].a*v**F[m].b;
-const draw=()=>{if(!R.length){$('svg').innerHTML='<text x="20" y="40">No streams on these dates.</text>';pts=[];return}const s=$('svg'),W=s.clientWidth,H=380,L=44,B=40,T=14,Rr=16,ys=R.map(r=>r[m]).concat(f0(150),f0(900)),lg=Math.log,x0=lg(Math.min(95,...R.map(r=>r.v))*.95),x1=lg(Math.max(250,...R.map(r=>r.v))*1.12),y0=lg(Math.min(...ys)*.8),y1=lg(Math.max(...ys)*1.2);
+const draw=()=>{if($('chart').hidden)return;if(!R.length){$('svg').innerHTML='<text x="20" y="40">No streams on these dates.</text>';pts=[];return}const s=$('svg'),W=s.clientWidth,H=380,L=44,B=40,T=14,Rr=16,ys=R.map(r=>r[m]).concat(f0(150),f0(900)),lg=Math.log,x0=lg(Math.min(95,...R.map(r=>r.v))*.95),x1=lg(Math.max(250,...R.map(r=>r.v))*1.12),y0=lg(Math.min(...ys)*.8),y1=lg(Math.max(...ys)*1.2);
  const X=v=>L+(lg(v)-x0)/(x1-x0)*(W-L-Rr),Y=v=>H-B-(lg(v)-y0)/(y1-y0)*(H-B-T),f=F[m],z='z'+m,tk=[.05,.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000,5000];
  let o='';for(const t of tk){if(lg(t)>y0&&lg(t)<y1)o+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L-7}" y="${Y(t)+4}" text-anchor="end">${t}</text>`;if(lg(t)>x0&&lg(t)<x1)o+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${t}</text>`}
  const a=Math.exp(x0),b=Math.exp(x1),g=v=>f.a*v**f.b,cl=v=>Math.max(T,Math.min(H-B,Y(v)));
@@ -53,7 +61,7 @@ $('h').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if
 for(const i of ['q','pat','lang','min'])$(i).oninput=table;
 for(const [i,k] of [['mu','uh'],['mh','h']])$(i).onclick=()=>{m=k;$('mu').ariaPressed=k=='uh';$('mh').ariaPressed=k=='h';draw()};
 $('copy').onclick=async()=>{const q=v=>typeof v=='number'?+v.toFixed(4):`"${String(v??'').replace(/"/g,'""')}"`,t=[C.map(c=>q(c[1])).join(),...vis.map(r=>C.map(c=>q(r[c[0]])).join())].join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy as CSV',1800)};
-$('defs').innerHTML=C.filter(c=>c[3]).map(c=>`<dt>${c[1]}</dt><dd>${c[3]}</dd>`).join('');
+defs();try{if(localStorage.adv){adv=true;$('adv').ariaPressed=true;$('filters').hidden=false;defs()}}catch{}
 
 // ---- one row per channel from the streams between two dates ----
 const sum=(a,k)=>a.reduce((t,s)=>t+s[k],0),med=a=>{a=[...a].sort((x,y)=>x-y);const i=a.length>>1;return a.length%2?a[i]:(a[i-1]+a[i])/2};
@@ -77,7 +85,7 @@ const cal=()=>{const y=month.getFullYear(),mo=month.getMonth(),n=new Date(y,mo+1
  $('days').innerHTML=Array.from({length:n},(_,i)=>{const d=`${k}-${String(i+1).padStart(2,'0')}`,c=per[d]||0;return`<button data-d="${d}"${i?'':` style="grid-column-start:${o+1}"`} class="${c?'':'no'}" aria-label="${nice(d)}, ${c} streams">${i+1}<small>${c||'·'}</small></button>`}).join('');
  $('prev').disabled=k<=first.slice(0,7);$('next').disabled=k>=last.slice(0,7);paint()};
 const apply=()=>{R=rate(group(S.filter(s=>s.day>=from&&s.day<=to)));
- const bad=p=>R.filter(r=>r.pat==p).length;$('lead').textContent=R.length?`${n0(sum(S.filter(s=>s.day>=from&&s.day<=to),'messages'))} chat messages from ${n0(R.reduce((t,r)=>t+r.ns,0))} VRChat streams by ${R.length} channels, ${from==to?'on '+nice(from):nice(from)+' to '+nice(to)}. ${bad('Few chatters')} had far fewer people chatting than channels their size normally do, and ${bad('Chat from few people')} got an unusual amount of chat from a small group.`:'No VRChat streams in the database for these dates.';
+ $('lead').textContent=`${n0(R.length)} channels, ${n0(R.reduce((t,r)=>t+r.ns,0))} streams, ${n0(sum(S.filter(s=>s.day>=from&&s.day<=to),'messages'))} messages. Click a name for details.`;
  const h=who?link(who):span()?'#'+span():location.pathname;try{history.replaceState(null,'',h)}catch{}who?person():table()};
 const set=(a,b)=>{[from,to]=[a,b].sort();paint()};
 $('days').onpointerdown=e=>{const d=e.target.closest('[data-d]')?.dataset.d;if(!d||e.button)return;e.target.releasePointerCapture?.(e.pointerId);drag=e.shiftKey?(d<from?to:from):d;set(drag,d)};
@@ -90,13 +98,13 @@ $('mon').onchange=()=>{month=day($('mon').value+'-01');cal()};
 $('whole').onclick=()=>{from=iso(month);to=iso(new Date(month.getFullYear(),month.getMonth()+1,0));paint();apply()};
 for(const i of ['df','dt'])$(i).onchange=()=>{const a=$('df').value,b=$('dt').value;if(!a||!b)return;set(a,b);month=day(to.slice(0,8)+'01');if(iso(month)>last)month=day(last.slice(0,8)+'01');if(to<first)month=day(first.slice(0,8)+'01');cal();apply()};
 for(const b of document.querySelectorAll('[data-p]'))b.onclick=()=>{const n=+b.dataset.p;to=last;from=n?[back(last,n-1),first].sort()[1]:first;month=day(last.slice(0,8)+'01');cal();apply()};
-const root=document.documentElement,lab=()=>$('theme').textContent=root.dataset.theme=='light'?'Dark theme':'Light theme';
+const root=document.documentElement,lab=()=>$('theme').textContent=root.dataset.theme=='light'?'Dark':'Light';
 $('theme').onclick=()=>{const t=root.dataset.theme=='light'?'dark':'light';root.dataset.theme=t;try{localStorage.theme=t}catch{}lab()};lab();
 // ---- addresses: #2026-12-01_2026-12-07, #roflgator or #roflgator/2026-12-01_2026-12-07 ----
 const route=()=>{let d='',w='';for(const p of decodeURIComponent(location.hash.slice(1)).toLowerCase().split('/'))/^\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d$/.test(p)?d=p:w=p;
  const moved=w!=who;who=CH[w]?w:'';[from,to]=d?d.split('_').sort():[first,last];
  per=who?S.reduce((o,s)=>(s.login==who&&(o[s.day]=(o[s.day]||0)+1),o),{}):all;
- month=day((to>last?last:to<first?first:to).slice(0,8)+'01');$('home').hidden=$('hlead').hidden=$('list').hidden=$('all').hidden=!!who;$('person').hidden=$('pbody').hidden=$('phead').hidden=!who;
+ month=day((to>last?last:to<first?first:to).slice(0,8)+'01');$('all').hidden=!!who;$('person').hidden=!who;
  document.title=who?`${CH[who].name} - StreamChatters`:'StreamChatters';cal();apply();if(moved)scrollTo(0,0)};
 // ---- one streamer ----
 const files={};let ps=[],bs=[];
@@ -104,7 +112,7 @@ const person=()=>{const id=who,c=CH[id],r=R.find(x=>x.id==id);$('pname').textCon
  $('ptw').href='https://www.twitch.tv/'+id;$('ptw').textContent='twitch.tv/'+id;
  $('pinfo').textContent=` · ${c.language} · ${n0(c.followers||0)} followers`;
  ps=S.filter(s=>s.login==id&&s.day>=from&&s.day<=to);$('pbody').hidden=!r;
- $('psum').textContent=r?`${n0(sum(ps,'messages'))} chat messages in ${ps.length} VRChat ${ps.length==1?'stream':'streams'}, ${from==to?nice(from):nice(from)+' to '+nice(to)}. Pattern: ${r.pat.toLowerCase()}.`:'No VRChat streams from this channel on these dates. Pick others in the calendar.';
+ $('psum').textContent=r?`${n0(sum(ps,'messages'))} chat messages in ${ps.length} VRChat ${ps.length==1?'stream':'streams'}, ${from==to?nice(from):nice(from)+' to '+nice(to)}`:'No VRChat streams from this channel on these dates. Pick others in the calendar.';
  $('tiles').innerHTML='';$('cplot').hidden=!r;if(!r)return;
  const big=['v','h','u','xu'];$('tiles').innerHTML=big.map(k=>{const d=C.find(c=>c[0]==k);return`<div><b>${d[2](r)}</b>${d[1]}</div>`}).join('');
  $('stats').innerHTML=C.filter(d=>d[0]!='n'&&!big.includes(d[0])).map(d=>`<div title="${E(d[3]||'')}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd></div>`).join('');
@@ -125,6 +133,8 @@ const bars=()=>{const W=$('cplot').clientWidth;if(!W||!ps.length)return;const L=
 $('csvg').onpointermove=e=>{const b=$('csvg').getBoundingClientRect(),i=Math.floor((e.clientX-b.left-bs[1])/bs[0]),s=ps[i],t=$('ctip');for(const q of $('csvg').querySelectorAll('rect'))q.style.opacity=!s||q.dataset.i==i?1:.45;if(!s){t.style.display='none';return}
  t.innerHTML=`<b>${nice(s.day)}</b>, ${(s.minutes/60).toFixed(1)} hours<br>${n0(s.avg_viewers)} average viewers<br>${f1(s.human/s.minutes)} human chats/min<br>${f1(s.chatters_hour)} unique chatters an hour`;t.style.display='block';t.style.left=Math.max(0,Math.min(e.clientX-b.left+14,b.width-t.offsetWidth))+'px';t.style.top=(e.clientY-b.top+14)+'px'};
 $('csvg').onpointerleave=()=>{$('ctip').style.display='none';for(const q of $('csvg').querySelectorAll('rect'))q.style.opacity=1};
+// On small screens the calendar starts folded so the data comes first
+const small=matchMedia('(max-width:759px)');$('cald').open=!small.matches;small.onchange=()=>$('cald').open=!small.matches;
 // ---- load the database ----
 (async()=>{try{
  const [SQL,buf]=await Promise.all([initSqlJs({locateFile:f=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/'+f}),fetch('data/chat.sqlite',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})]);
@@ -133,7 +143,7 @@ $('csvg').onpointerleave=()=>{$('ctip').style.display='none';for(const q of $('c
  S=q('SELECT * FROM streams WHERE gap_hours=0 ORDER BY start');$('gaps').textContent=n0(q('SELECT count(*) n FROM streams WHERE gap_hours>0')[0].n);const up=q("SELECT value FROM meta WHERE key='updated'")[0]?.value;db.close();
  for(const s of S){s.day=iso(new Date(s.start));all[s.day]=(all[s.day]||0)+1}
  first=S[0].day;last=S[S.length-1].day;
- $('upd').innerHTML=`<b>Data last updated ${E(new Date(up).toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric'}))}.</b> <span class="dim">It is updated by hand, so newer streams are missing until the next update.</span>`;
+ $('upd').textContent=`Updated ${new Date(up).toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'})}`;$('upd').title='Updated by hand, so newer streams are missing until the next update.';
  const g=group(S);F={h:fit(g,'h'),uh:fit(g,'uh'),pm:fit(g,'pm')};
  route();
  for(let d=day(last.slice(0,8)+'01');iso(d).slice(0,7)>=first.slice(0,7);d.setMonth(d.getMonth()-1))$('mon').append(new Option(d.toLocaleDateString('en',{month:'long',year:'numeric'}),iso(d).slice(0,7)));
