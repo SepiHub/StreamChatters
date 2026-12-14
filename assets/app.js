@@ -2,6 +2,7 @@
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const pc=x=>x==null?'–':(x*100).toFixed(x<.0995?1:0)+'%',f1=x=>x>=100?Math.round(x).toLocaleString():x.toFixed(1),n0=x=>Math.round(x).toLocaleString(),sg=x=>{const v=Math.round(x);return(v>0?'+':v<0?'−':'')+Math.abs(v)+'%'};
 const cls=z=>z<-1.5?'bad':z>1.5?'good':'';
+const sn=x=>x==null?'–':sg(x),mname=m=>new Date(+m.slice(0,4),m.slice(5,7)-1,1).toLocaleDateString('en',{month:'short',year:'numeric'});
 const C=[['n','Channel',r=>E(r.n)],
 ['v','Avg viewers',r=>n0(r.v),'Time-weighted average across the streams in the selected dates.'],
 ['c','Chats/min',r=>f1(r.c),'Every message typed in the channel, including bots and the streamer.'],
@@ -53,10 +54,17 @@ const C=[['n','Channel',r=>E(r.n)],
 ['to','Timeouts and bans',r=>n0(r.to),'People timed out or banned during these streams.'],
 ['slen','Stream length',r=>r.slen.toFixed(1)+' h','Average length of a stream.'],
 ['lang','Language',r=>E(r.lang)],
-['lastd','Last stream',r=>nice(r.lastd),'Most recent stream in the selected dates.']];
+['lastd','Last stream',r=>nice(r.lastd),'Most recent stream in the selected dates.'],
+['gv','Viewers vs month before',r=>sn(r.gv),'Viewers in the typical (middle) stream of the latest month, compared with the month before. A month counts once it has 3 streams and 5 hours.'],
+['gu','Chatters vs month before',r=>sn(r.gu),'The same for unique chatters per hour.'],
+['gap','Chatters missing after a viewer jump',r=>sn(r.gap),'When viewers rise by 30% or more from one month to the next, how far the number of chatters falls short of what that growth normally brings. Shows the worst month.'],
+['odd','Odd months',r=>r.odd==null?'–':r.odd,'Months where viewers jumped and chatters didn’t follow, or viewers dropped and chatters didn’t.'],
+['jmp','Biggest monthly viewer jump',r=>sn(r.jmp),'Largest rise in a typical stream’s viewers from one month to the next.'],
+['spk','One-off spikes',r=>r.spk==null?'–':r.spk,'Streams with at least 4 times the viewers of that month’s typical stream. Often a Twitch front page spot, an event or a huge raid, so they don’t count as odd months.'],
+['jmon','Month of that jump',r=>r.jmon?mname(r.jmon):'–']];
 // columns in table order; the headings double as jump buttons over the table
-const G=[['Main','v um c h u h100 um100 chg bot self xu pat'],['Viewers','p pr cv vh fol vf'],['Chat speed','xh pk quiet msgs hm'],['Chatters','uh uv ul one first fs stay sub vip mod top mpc'],['Messages','rep emo len dup cmd'],['Support','subs gifts bits raids raiders to'],['Streams','ns hrs slen lastd lang']].map(([t,k])=>[t,k.split(' ').map(k=>C.find(c=>c[0]==k))]);
-const TEXT=['pat','lang','lastd'],PCT=['uv','top','one','sub','dup','cmd','bot','self','cv','vf','quiet','stay','first','rep','emo'],COLS=[C[0],...G.flatMap(g=>g[1])];
+const G=[['Main','v um c h u h100 um100 chg bot self xu pat'],['Viewers','p pr cv vh fol vf'],['Growth','gv gu gap odd jmp jmon spk'],['Chat speed','xh pk quiet msgs hm'],['Chatters','uh uv ul one first fs stay sub vip mod top mpc'],['Messages','rep emo len dup cmd'],['Support','subs gifts bits raids raiders to'],['Streams','ns hrs slen lastd lang']].map(([t,k])=>[t,k.split(' ').map(k=>C.find(c=>c[0]==k))]);
+const TEXT=['pat','lang','lastd','jmon'],PCT=['uv','top','one','sub','dup','cmd','bot','self','cv','vf','quiet','stay','first','rep','emo'],COLS=[C[0],...G.flatMap(g=>g[1])];
 let R=[],S=[],CH={},F,from='',to='',month,key='v',dir=-1,near,who='',m='uh',vis=[];
 const span=()=>from==first&&to==last?'':`${from}_${to}`,link=id=>'#'+id+(span()?'/'+span():'');
 const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('lang').value,rules=[...$('rules').children].map(d=>{const[k,o,v]=d.children;return v.value===''?0:[k.value,o.value,v.value/(PCT.includes(k.value)?100:1)]}).filter(Boolean);
@@ -73,14 +81,16 @@ const norm=rows=>{for(const k of [...Object.keys(RED),...ODD]){if(SAME[k])contin
   side=s=>{const q=d.map(t=>t*s).filter(t=>t>0);return Math.max(least,q.length?med(q)*1.4826:0)};N[k]={a,b,up:side(1),dn:side(-1)}}};
 const score=(r,k)=>{k=SAME[k]||k;const n=N[k];if(!n||r[k]==null)return 0;const d=flat(k,r[k])-n.a-n.b*Math.log(r.v);return d/(d>0?n.up:n.dn)};
 const shade=(r,k)=>{if(k=='pat')return[{'Few chatters':'r2','Slow chat':'r1','Chat from few people':'r2','Very active':'g1'}[r.pat]||'',''];
+ if(k=='gap'&&r.gapz>=2||k=='odd'&&r.odd)return[k=='odd'?'r'+Math.min(3,r.odd):lvl(r.gapz),k=='odd'?'See this streamer’s page for which months':`Viewers grew in ${mname(r.gapm)}, chatters didn’t keep up`];if(k=='spk'&&r.spk)return['b'+Math.min(3,r.spk),'Streams far above the month’s typical one'];if(k=='jmp'&&r.jmp>=75)return['b1','A big jump; see whether chatters followed'];
  if(!(k in RED||ODD.includes(k)))return['',''];const z=score(r,k),d=Math.abs(z);if(d<1.5)return['',''];
  const up=k=='chg'?z<0:z>0,c=k in RED?(z*RED[k]>0?'r':'g'):'b';return[c+(d<2.5?1:d<3.5?2:3),`${d<2.5?'Unusually':d<3.5?'Very':'Extremely'} ${up?'high':'low'} for this many viewers`]};
 // stats that measure the same thing count once on a streamer's page
 const SIGNS=[['Few chatters','plenty of chatters','um um100 uh uv u ul'],['Slow chat','fast chat','h h100 quiet'],['Few subscribers','many subscribers','sub'],['People leave quickly','people stick around','stay'],['Many one-message accounts','few one-message accounts','one'],['Chat comes from few people','chat spread over many people','top mpc'],['Repeated messages','little repeated text','dup'],['Many viewers for so few followers','plenty of followers for the viewers','vf']];
 const typical=(r,k)=>{const n=N[k],y=n.a+n.b*Math.log(r.v);return PCT.includes(k)&&!RATIO.includes(k)?Math.sin(Math.max(0,y))**2:Math.exp(y)};
-const sus=r=>{const bad=[],good=[];for(const[t,g,ks]of SIGNS){const q=ks.split(' ').map(k=>[score(r,k)*RED[k],k]).sort((a,b)=>b[0]-a[0]);if(q[0][0]>=1.5)bad.push([t,...q[0]]);else if(q[q.length-1][0]<=-1.5)good.push(g)}
- bad.sort((a,b)=>b[1]-a[1]);
- $('sus').innerHTML=(bad.length?bad.slice(0,5).map(([t,z,k])=>{const d=C.find(c=>c[0]==k);return`<li class="${shade(r,k)[0]}"><b>${t}</b><span>${d[1]}: <b>${d[2](r)}</b></span><span class="dim">Normal at this size: ${d[2]({[k]:typical(r,k)})}</span></li>`}).join(''):'<li class="none">No suspicious numbers on these dates.</li>');
+const sus=r=>{const bad=[],good=[];for(const[t,g,ks]of SIGNS){const q=ks.split(' ').map(k=>[score(r,k)*RED[k],k]).sort((a,b)=>b[0]-a[0]),[z,k]=q[0],d=C.find(c=>c[0]==k);if(z>=1.5)bad.push([z,shade(r,k)[0],t,`${d[1]}: <b>${d[2](r)}</b>`,`Normal at this size: ${d[2]({[k]:typical(r,k)})}`]);else if(q[q.length-1][0]<=-1.5)good.push(g)}
+ for(const way of['up','down']){const p=r.pairs.filter(q=>oddity(q)==way).sort((a,b)=>Math.abs(b.e)-Math.abs(a.e))[0];if(p){const z=Math.abs(p.e)/GS;bad.push([z,lvl(z),way=='up'?'Viewers jumped, chatters didn’t follow':'Viewers dropped, chatters didn’t',`${mname(p.b.m)}: viewers <b>${sg(pct(p.dv))}</b>, chatters <b>${sg(pct(p.du))}</b>`,`Normal for that change: chatters ${sg(pct(F.uh.b*p.dv))}`])}}
+ bad.sort((a,b)=>b[0]-a[0]);
+ $('sus').innerHTML=bad.slice(0,5).map(([,c,t,a,n])=>`<li class="${c}"><b>${t}</b><span>${a}</span><span class="dim">${n}</span></li>`).join('')||'<li class="none">No suspicious numbers on these dates.</li>';
  $('fine').textContent=(good.length?`Looks healthy: ${good.join(', ')}. `:'')+(r.ns<3?`Based on only ${r.ns} ${r.ns==1?'stream':'streams'}, so don’t read much into it.`:'')};
 const START=new Set(G.map(g=>g[1][0][0])),kc=c=>`k-${c[0]}${TEXT.includes(c[0])?' l':''}${START.has(c[0])?' gs':''}`;
 const table=()=>{pick();
@@ -115,7 +125,7 @@ const draw=()=>{if($('chart').hidden)return;if(!R.length){$('svg').innerHTML='<t
 $('svg').onpointermove=e=>{const b=$('svg').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let k,d=24;for(const p of pts){const q=Math.hypot(p[0]-x,p[1]-y);if(q<d)d=q,k=p}const t=$('tip');if(!k){t.style.display='none';return}const r=near=k[2];t.innerHTML=`<b>${E(r.n)}</b><br>${n0(r.v)} average viewers<br>${n0(r.uh)} unique chatters an hour (${sg(r.xu)} vs normal)<br>${f1(r.h)} human chats/min (${sg(r.xh)})`;t.style.display='block';t.style.left=Math.max(0,Math.min(k[0]+12,b.width-t.offsetWidth))+'px';t.style.top=Math.max(0,k[1]-t.offsetHeight-10)+'px'};
 $('svg').onpointerleave=()=>$('tip').style.display='none';
 $('svg').onclick=e=>{$('svg').onpointermove(e);if($('tip').style.display!='none'&&near)location.hash=link(near.id)};
-$('h').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==key)dir=-dir;else{key=k;dir=['n','pat','lang','xu','xh','uv','chg','h100','um100'].includes(k)?1:-1}table();$('h').querySelector(`[data-k=${k}]`).focus()};
+$('h').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==key)dir=-dir;else{key=k;dir=['n','pat','lang','xu','xh','uv','chg','h100','um100','gap'].includes(k)?1:-1}table();$('h').querySelector(`[data-k=${k}]`).focus()};
 for(const i of ['q','pat','lang'])$(i).oninput=table;
 for(const [i,k] of [['mu','uh'],['mh','h']])$(i).onclick=()=>{m=k;$('mu').ariaPressed=k=='uh';$('mh').ariaPressed=k=='h';draw()};
 $('copy').onclick=async()=>{const q=v=>typeof v=='number'?+v.toFixed(4):`"${String(v??'').replace(/"/g,'""')}"`,t=[COLS.map(c=>q(c[1])).join(),...vis.map(r=>COLS.map(c=>q(r[c[0]])).join())].join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy as CSV',1800)};
@@ -125,7 +135,7 @@ const sum=(a,k)=>a.reduce((t,s)=>t+s[k],0),med=a=>{a=[...a].sort((x,y)=>x-y);con
 const group=list=>{const by={};for(const s of list)(by[s.login]??=[]).push(s);
  return Object.entries(by).map(([id,s])=>{const M=sum(s,'minutes'),H=sum(s,'human'),A=sum(s,'messages'),P=sum(s,'chatters'),w=k=>s.reduce((t,x)=>t+x[k]*x.minutes,0)/M,av=sum(s,'avg_viewers')/s.length,c=CH[id]||{};
   const b={};for(const x of s)for(const n of x.bots.split(' '))if(n)b[n]=1;
-  const r={id,n:c.name||id,lang:c.language||'',fol:c.followers||0,v:w('avg_viewers'),p:Math.max(...s.map(x=>x.peak_viewers)),c:A/M,h:H/M,u:P/s.length,uh:w('chatters_hour'),mpc:H/P,top:sum(s,'top10')/H,one:sum(s,'once')/P,sub:sum(s,'subs')/P,dup:sum(s,'repeated')/H,cmd:sum(s,'commands')/H,bot:sum(s,'bot')/A,self:sum(s,'streamer')/A,sh:sum(s,'shared'),cv:s.length>2?Math.sqrt(s.reduce((t,x)=>t+(x.avg_viewers-av)**2,0)/s.length)/av:null,hrs:M/60,ns:s.length,bots:Object.keys(b)};
+  const r={id,mo:months(s),n:c.name||id,lang:c.language||'',fol:c.followers||0,v:w('avg_viewers'),p:Math.max(...s.map(x=>x.peak_viewers)),c:A/M,h:H/M,u:P/s.length,uh:w('chatters_hour'),mpc:H/P,top:sum(s,'top10')/H,one:sum(s,'once')/P,sub:sum(s,'subs')/P,dup:sum(s,'repeated')/H,cmd:sum(s,'commands')/H,bot:sum(s,'bot')/A,self:sum(s,'streamer')/A,sh:sum(s,'shared'),cv:s.length>2?Math.sqrt(s.reduce((t,x)=>t+(x.avg_viewers-av)**2,0)/s.length)/av:null,hrs:M/60,ns:s.length,bots:Object.keys(b)};
   Object.assign(r,{um:w('chatters_min'),pk:Math.max(...s.map(x=>x.busiest_min)),quiet:sum(s,'quiet_min')/M,msgs:A,hm:H,stay:sum(s,'stayed')/P,first:sum(s,'first_time')/P,fs:sum(s,'first_time')/s.length,vip:sum(s,'vips')/s.length,mod:sum(s,'mods')/s.length,
    rep:sum(s,'replies')/H,emo:sum(s,'emote_only')/H,len:sum(s,'chars')/H,subs:sum(s,'new_subs')/M*60,gifts:sum(s,'gifts')/M*60,bits:sum(s,'bits')/M*60,raids:sum(s,'raids'),raiders:sum(s,'raiders'),to:sum(s,'timeouts'),slen:M/60/s.length,lastd:s.reduce((t,x)=>x.day>t?x.day:t,'')});
   r.um100=r.um/r.v*100;r.ul=r.u/r.slen;r.pr=r.p/r.v;r.vh=r.v*r.hrs;r.vf=r.fol?r.v/r.fol:null;
@@ -133,8 +143,19 @@ const group=list=>{const by={};for(const s of list)(by[s.login]??=[]).push(s);
   r.s=s.map(x=>({d:x.day,m:x.minutes,v:x.avg_viewers,p:x.peak_viewers,c:x.messages/x.minutes,h:x.human/x.minutes,u:x.chatters,k:x.chatters_hour,g:x.other_game})).sort((x,y)=>x.d<y.d?1:-1);return r}).filter(r=>r.h>0&&r.uh>0&&r.v>0)};
 // Theil-Sen line on a log-log scale: a few extreme channels can't bend it
 const fit=(rows,k)=>{const x=rows.map(r=>Math.log(r.v)),y=rows.map(r=>Math.log(r[k])),sl=[];for(let i=0;i<x.length;i++)for(let j=0;j<i;j++)if(Math.abs(x[i]-x[j])>.1)sl.push((y[i]-y[j])/(x[i]-x[j]));const b=med(sl),a=med(y.map((q,i)=>q-b*x[i]));return{a:Math.exp(a),b,mad:med(y.map((q,i)=>Math.abs(q-b*x[i]-a)))*1.4826}};
-const rate=rows=>{for(const r of rows){for(const k of ['h','uh','pm']){const f=F[k];r['z'+k]=Math.log(r[k]/(f.a*r.v**f.b))/f.mad;r['x'+k]=(r[k]/(f.a*r.v**f.b)-1)*100}r.xu=r.xuh;
+const rate=rows=>{for(const r of rows){growth(r);for(const k of ['h','uh','pm']){const f=F[k];r['z'+k]=Math.log(r[k]/(f.a*r.v**f.b))/f.mad;r['x'+k]=(r[k]/(f.a*r.v**f.b)-1)*100}r.xu=r.xuh;
  r.pat=r.zuh<-1.5?'Few chatters':r.zh<-1.5?'Slow chat':r.zpm>1.5&&r.zuh<.5?'Chat from few people':Math.max(r.zuh,r.zh)>1.5?'Very active':'Typical'}return rows};
+// ---- month to month. Chatters normally grow a little slower than viewers; b is how much slower, from the line over all
+// channels. Each month is its middle stream, so one front page spot or event doesn't make a whole month look odd; streams
+// far above that are counted as spikes. e is how far a month's chatters are off from what its change in viewers should bring. ----
+const months=s=>{const m={};for(const x of s){const o=m[x.day.slice(0,7)]??={m:x.day.slice(0,7),M:0,s:[],n:0,raid:0};o.M+=x.minutes;o.s.push(x);o.n++;o.raid+=x.raiders}
+ return Object.values(m).filter(o=>o.n>=3&&o.M>=300).map(o=>{const v=med(o.s.map(x=>x.avg_viewers)),u=med(o.s.map(x=>x.chatters_hour));return{...o,v,u,raid:o.raid/o.n,spike:o.s.filter(x=>x.avg_viewers>=4*v&&x.avg_viewers>=200).sort((a,b)=>b.avg_viewers-a.avg_viewers)}}).filter(o=>o.v&&o.u).sort((a,b)=>a.m<b.m?-1:1)};
+const ix=m=>m.slice(0,4)*12+ +m.slice(5,7),pairs=mo=>mo.slice(1).map((b,i)=>{const a=mo[i],dv=Math.log(b.v/a.v),du=Math.log(b.u/a.u);return{a,b,dv,du,e:du-F.uh.b*dv}}).filter(p=>ix(p.b.m)-ix(p.a.m)<=2);
+let GS=.3;const lvl=z=>'r'+(z<3?1:z<4?2:3),pct=x=>(Math.exp(x)-1)*100;
+// 'up': viewers jumped, chatters didn't. 'down': viewers dropped, chatters didn't
+const oddity=p=>{const z=p.e/GS;return p.dv>=Math.log(1.3)&&z<=-2?'up':p.dv<=Math.log(.75)&&z>=2?'down':''};
+const growth=r=>{const p=r.pairs=pairs(r.mo),l=p[p.length-1],big=p.filter(q=>q.dv>=Math.log(1.3)).sort((a,b)=>a.e-b.e)[0],top=[...p].sort((a,b)=>b.dv-a.dv)[0];
+ r.gv=l?pct(l.dv):null;r.gu=l?pct(l.du):null;r.odd=p.length?p.filter(oddity).length:null;r.gap=big&&big.e<0?pct(big.e):null;r.spk=r.mo.length?r.mo.reduce((t,o)=>t+o.spike.length,0):null;r.gapz=big?-big.e/GS:0;r.gapm=big?.b.m;r.jmp=top&&top.dv>0?pct(top.dv):null;r.jmon=r.jmp==null?null:top.b.m};
 // ---- calendar; days are 'YYYY-MM-DD' strings in the visitor's time zone ----
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,day=s=>new Date(+s.slice(0,4),s.slice(5,7)-1,+s.slice(8,10)),nice=s=>day(s).toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'}),back=(s,n)=>{const d=day(s);d.setDate(d.getDate()-n);return iso(d)};
 let first,last,per={},all={},drag=null;
@@ -178,7 +199,29 @@ const person=()=>{const id=who,c=CH[id],r=R.find(x=>x.id==id);$('pname').textCon
  $('stats').innerHTML=G.map(g=>`<section><h3>${g[0]}</h3><dl>${g[1].filter(d=>!big.includes(d[0])).map(d=>`<div title="${E(d[3]||'')}"><dt>${d[1]}</dt><dd class="${shade(r,d[0])[0]}">${d[2](r)}</dd></div>`).join('')}</dl></section>`).join('');
  $('pbots').textContent=(r.bots.length?`Bots seen: ${r.bots.join(', ')}.`:'No bots seen.')+(r.sh?` ${n0(r.sh)} shared-chat messages from other channels left out.`:'');
  $('st').innerHTML=r.s.map(s=>`<tr><td>${E(s.d)}${s.g?' *':''}</td><td>${(s.m/60).toFixed(1)}</td><td>${n0(s.v)}</td><td>${n0(s.p)}</td><td>${f1(s.c)}</td><td>${f1(s.h)}</td><td>${n0(s.u)}</td><td>${n0(s.k)}</td><td>${pc(s.k/s.v)}</td></tr>`).join('');
- $('star').hidden=!r.s.some(s=>s.g);bars();sus(r);top10(id,r)};
+ $('star').hidden=!r.s.some(s=>s.g);bars();sus(r);time(r);top10(id,r)};
+// ---- over time: viewers and chatters as a share of their own average, so both fit one scale ----
+let cur,full=[],gp=[];
+const time=r=>{cur=r;const by={};for(const s of ps)(by[s.day.slice(0,7)]??=[]).push(s);full=r.mo.map(o=>({m:o.m,r:rate(group(by[o.m]))[0]})).filter(o=>o.r);
+ const few=r.mo.length<2;$('tnone').hidden=!few;$('tbox').hidden=few;if(few)return;
+ const P=Object.fromEntries(r.pairs.map(p=>[p.b.m,p]));
+ $('mt').innerHTML=[...r.mo].reverse().map(o=>{const p=P[o.m],w=p&&oddity(p),q=full.find(f=>f.m==o.m)?.r,up=p&&p.dv>=Math.log(1.3),dn=p&&p.dv<=Math.log(.75),kept=p&&p.du/(F.uh.b*p.dv)>=.6,x=o.spike[0],
+  note=[w=='up'?'Viewers jumped, chatters didn’t follow':w=='down'?'Viewers dropped, chatters didn’t':up?kept?'Grew, and chatters came along':'Grew, chatters lagged a bit':dn?kept?'Shrank, and so did chat':'Shrank, chat held up':'',x?`${o.spike.length>1?o.spike.length+' huge streams, biggest':'One huge stream'}: ${n0(x.avg_viewers)} viewers on ${day(x.day).toLocaleDateString('en',{day:'numeric',month:'short'})}`:'',o.raid>=o.v*.75?`Big raids (${n0(o.raid)} viewers a stream)`:''].filter(Boolean).join('. ');return`<tr><td>${mname(o.m)}</td><td>${o.n}</td><td>${n0(o.v)}</td><td>${p?sg(pct(p.dv)):'–'}</td><td>${n0(o.u)}</td><td${w?` class="${lvl(Math.abs(p.e)/GS)}"`:''}>${p?sg(pct(p.du)):'–'}</td><td>${q?f1(q.h):'–'}</td><td class="l">${note}</td></tr>`}).join('');
+ lines();mbars()};
+const axis=(W,L,n)=>{const X=i=>n<2?L+(W-L)/2:L+14+i*(W-L-40)/(n-1);return X};
+const xlab=(mo,X,W,y)=>{const st=Math.ceil(mo.length/Math.max(2,Math.floor(W/78)));return mo.map((o,i)=>(mo.length-1-i)%st?'':`<text x="${X(i)}" y="${y}" text-anchor="middle">${mname(o.m).replace(/ 20/,' ’')}</text>`).join('')};
+const lines=()=>{const mo=cur?.mo,W=$('gplot').clientWidth;if(!W||!mo||mo.length<2)return;const L=46,H=230,T=12,B=28,av=k=>mo.reduce((t,o)=>t+o[k],0)/mo.length,A={v:av('v'),u:av('u')},V=k=>mo.map(o=>o[k]/A[k]*100),top=Math.max(120,...V('v'),...V('u'))*1.08,X=axis(W,L,mo.length),Y=y=>H-B-y/top*(H-B-T),step=top>420?200:top>210?100:50;gp=[X,A];
+ let o='';for(let t=0;t<=top;t+=step)o+=`<line x1="${L}" x2="${W}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--${t==100?'mid':'line'})"/><text x="${L-7}" y="${Y(t)+4}" text-anchor="end">${t}%</text>`;
+ for(const p of cur.pairs)if(oddity(p)){const a=X(mo.indexOf(p.a)),b=X(mo.indexOf(p.b));o+=`<rect x="${a}" y="${T}" width="${b-a}" height="${H-B-T}" fill="var(--bad)" opacity=".2"/>`}
+ for(const[k,c]of[['v','var(--hi)'],['u','var(--acc)']]){const q=V(k);o+=`<polyline points="${q.map((y,i)=>X(i)+','+Y(y)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`+q.map((y,i)=>`<circle cx="${X(i)}" cy="${Y(y)}" r="4.5" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`).join('')}
+ $('gsvg').setAttribute('height',H);$('gsvg').innerHTML=o+xlab(mo,X,W-L,H-8)};
+const mbars=()=>{const W=$('mplot').clientWidth,k=$('mstat').value;if(!W||!full.length)return;const d=C.find(c=>c[0]==k),q=full.map(o=>o.r[k]),n=q.length,L=8,H=190,T=24,B=28,hi=Math.max(0,...q),lo=Math.min(0,...q),sp=hi-lo||1,w=Math.min(64,(W-L)/n),Y=v=>H-B-(v-lo)/sp*(H-B-T-(lo<0?16:0));
+ const show=w>=40;$('msvg').setAttribute('height',H);
+ $('msvg').innerHTML=full.map((o,i)=>{const v=q[i];if(v==null)return'';const s=shade(o.r,k),y=Math.min(Y(v),Y(0)),h=Math.max(1,Math.abs(Y(v)-Y(0))),x=L+i*w,c=s[0][0];return`<rect x="${x+1}" y="${y}" width="${Math.max(1,w-3)}" height="${h}" rx="3" fill="var(--${c=='r'?'bad':c=='g'?'good':c=='b'?'hi':'mid'})"><title>${mname(o.m)}: ${d[2](o.r)}${s[1]?'. '+s[1]:''}</title></rect>${show?`<text class="n" x="${x+w/2}" y="${v<0?y+h+14:y-6}" text-anchor="middle">${d[2](o.r)}</text>`:''}`}).join('')+xlab(full,i=>L+i*w+w/2,n*w,H-8)};
+$('mstat').innerHTML=G.filter(g=>g[0]!='Growth').map(g=>`<optgroup label="${g[0]}">${g[1].filter(c=>!TEXT.includes(c[0])).map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</optgroup>`).join('');$('mstat').value='um100';$('mstat').onchange=mbars;
+$('gsvg').onpointermove=e=>{const b=$('gsvg').getBoundingClientRect(),x=e.clientX-b.left,mo=cur.mo,t=$('gtip');let i=0;mo.forEach((_,q)=>{if(Math.abs(gp[0](q)-x)<Math.abs(gp[0](i)-x))i=q});const o=mo[i],p=cur.pairs.find(q=>q.b==o);
+ t.innerHTML=`<b>${mname(o.m)}</b>, ${o.n} streams<br>${n0(o.v)} viewers${p?` (${sg(pct(p.dv))})`:''}<br>${f1(o.u)} unique chatters an hour${p?` (${sg(pct(p.du))})`:''}`;t.style.display='block';t.style.left=Math.max(0,Math.min(gp[0](i)+12,b.width-t.offsetWidth))+'px';t.style.top='8px'};
+$('gsvg').onpointerleave=()=>$('gtip').style.display='none';
 const top10=async(id,r)=>{const o=$('top');let f=files[id];
  if(!f){o.innerHTML='<li>Loading…</li>';try{const q=await fetch(`data/channels/${id}.json`,{cache:'no-cache'});if(!q.ok)throw 0;f=files[id]=await q.json()}catch{if(who==id)o.innerHTML='<li>The chatter list could not be loaded.</li>';return}}
  if(who!=id)return;const n={};for(const s of ps){const t=f.streams[s.id]||[];for(let i=0;i<t.length;i+=2)n[t[i]]=(n[t[i]]||0)+t[i+1]}
@@ -205,10 +248,10 @@ const small=matchMedia('(max-width:1239px)');$('cald').open=!small.matches;small
  first=S[0].day;last=S[S.length-1].day;
  $('upd').textContent=`Updated ${new Date(up).toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'})}`;$('upd').title='Updated by hand, so newer streams are missing until the next update.';
  const g=group(S);F={h:fit(g,'h'),uh:fit(g,'uh'),pm:fit(g,'pm')};
- norm(g);route();mark();
+ {const e=g.flatMap(r=>pairs(r.mo)).map(p=>Math.abs(p.e));if(e.length>20)GS=Math.max(.1,med(e)*1.4826)}norm(g);route();mark();
  for(let d=day(last.slice(0,8)+'01');iso(d).slice(0,7)>=first.slice(0,7);d.setMonth(d.getMonth()-1))$('mon').append(new Option(d.toLocaleDateString('en',{month:'long',year:'numeric'}),iso(d).slice(0,7)));
  for(const i of ['df','dt']){$(i).min=first;$(i).max=last}
  $('lang').innerHTML+=[...new Set(Object.values(CH).map(c=>c.language))].sort().map(l=>`<option>${E(l)}</option>`).join('');
- addEventListener('hashchange',route);const ro=new ResizeObserver(draw);ro.observe($('svg'));const rc=new ResizeObserver(()=>who&&bars());rc.observe($('cplot'));
+ addEventListener('hashchange',route);const ro=new ResizeObserver(draw);ro.observe($('svg'));const rc=new ResizeObserver(()=>{if(who){bars();lines();mbars()}});rc.observe($('cplot'));
 }catch(e){console.error(e);$('lead').textContent='The database could not be loaded. Reload the page to try again.'}})();
 }

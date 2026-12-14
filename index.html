@@ -3,7 +3,7 @@
 <title>StreamChatters</title>
 <meta name="description" content="Average viewers, chat speed and unique chatters for VRChat streamers on Twitch, with bots and the streamer removed, for any dates you pick.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=19"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
+<link rel="stylesheet" href="assets/style.css?v=23"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
 <header><div><a class="brand" href="#">StreamChatters</a><span class="dim s" id="sub">VRChat streamers on Twitch: chat compared with viewers</span></div>
 <div class="r"><span class="dim s" id="upd"></span><button id="theme" title="Switch between dark and light">Light</button></div></header>
 <div class="top"><aside><details class="cal" id="cald" open><summary><span id="rng" aria-live="polite">Dates</span><span class="chg"></span></summary>
@@ -25,7 +25,7 @@
 <div id="rulebox"><b class="s">Only show channels where</b><div id="rules"></div><button id="add">Add another stat</button></div></div>
 <div id="help" hidden><p>This compares how many people watch a streamer with how many really chat, after removing bots and the streamer’s own messages.</p>
 <p>A shaded number is far from normal for a channel with that many viewers. <b class="r2 sw">Red</b> means it is off in the direction fake viewers or fake chat would push it, such as few chatters, hardly any subscribers or the same text over and over. The stronger the red, the further off it is. <b class="g2 sw">Green</b> means it is off the other way, which fake viewers wouldn’t cause. <b class="b2 sw">Blue</b> means unusual, but it says nothing about botting either way. One red number says little; several together say more. Hold the mouse over a shaded number to see why.</p>
-<p><b>An odd number is a reason to look closer, not proof of viewbotting.</b> Raids, lurkers, sleep or DJ streams, emote-only or follower-only chat, embeds and language all move these numbers too.</p>
+<p><b>An odd number is a reason to look closer, not proof of viewbotting.</b> Raids, a Twitch front page spot, lurkers, sleep or DJ streams, emote-only or follower-only chat, embeds and language all move these numbers too.</p>
 <details><summary>What each column means</summary><div id="defs"></div></details><details><summary>Where the numbers come from</summary><p>Channels: everyone on SullyGnome who averaged over 100 viewers while playing VRChat for at least 10 hours in the 30 days before an update. Once added, a channel stays.</p>
 <p>Viewers: SullyGnome’s average and peak for each stream. Minute-by-minute viewer history was not available, so chat is matched to viewers stream by stream.</p>
 <p>Chat: public Twitch chat archives (logs.twitchmetrics.xyz, logs.cyex.app and logs.spanix.team), cut to each stream’s start and end. Streams count if they included VRChat and ran at least an hour. Deleted messages may still be counted.</p>
@@ -44,7 +44,13 @@
 </div>
 <div id="person" hidden><a id="back" href="#">← All channels</a><h1 id="pname"></h1><p class="s"><a id="ptw"></a><span id="pinfo" class="dim"></span></p>
 <p id="psum" class="s dim"></p><div id="tiles"></div>
-<div id="pbody"><h2>Most suspicious</h2><p class="s dim">Compared with channels of the same size. A reason to look closer, not proof: raids, lurkers and chat settings can do this too.</p><ol id="sus"></ol><p class="s dim" id="fine"></p>
+<div id="pbody"><h2>Most suspicious</h2><p class="s dim">Compared with channels of the same size. A reason to look closer, not proof: raids, a front page spot, lurkers and chat settings can do this too.</p><ol id="sus"></ol><p class="s dim" id="fine"></p>
+<h2>Over time</h2><p id="tnone" class="s dim">Needs at least two months with 3 streams each. Pick a longer period in the calendar.</p>
+<div id="tbox"><p class="s dim">A typical stream each month. Viewers and chatters should move together; red marks where they came apart. 100% is this channel’s own average.</p>
+<div id="gplot"><svg id="gsvg" width="100%" role="img" aria-label="Viewers and unique chatters per hour by month, also in the month table"></svg><div id="gtip" class="tip"></div></div>
+<div class="key"><span><i style="background:var(--hi)"></i>Viewers</span><span><i style="background:var(--acc)"></i>Unique chatters per hour</span></div>
+<div class="scroll" id="mwrap"><table><thead><tr><th>Month</th><th>Streams</th><th>Viewers</th><th>Change</th><th>Chatters/hour</th><th>Change</th><th>Human chats/min</th><th class="l">What happened</th></tr></thead><tbody id="mt"></tbody></table></div>
+<label id="mlab">Any stat by month<select id="mstat"></select></label><div id="mplot"><svg id="msvg" width="100%" role="img" aria-label="The chosen stat by month"></svg></div></div>
 <h2>Top 10 chatters</h2><p class="s dim">Share of all chat, bots and streamer included. <span id="tshare"></span></p><ol id="top"></ol>
 <h2>Every stream</h2><div id="cplot"><svg id="csvg" width="100%" role="img" aria-label="Viewers, human chats per minute and unique chatters for each stream, also in the stream list"></svg><div id="ctip" class="tip"></div></div>
 <details><summary>Stream list</summary><div class="scroll" tabindex="0" role="region" aria-label="Streams"><table><thead><tr><th>Stream</th><th>Hours</th><th>Average viewers</th><th>Peak</th><th>Chats/min</th><th>Human/min</th><th>Unique chatters</th><th>Unique per hour</th><th>Hourly % of viewers</th></tr></thead><tbody id="st"></tbody></table></div><p class="s dim" id="star">* also played another game</p></details>
@@ -53,5 +59,5 @@
 <footer class="s dim">Odd numbers aren’t proof of viewbotting. Not affiliated with Twitch or VRChat. <a href="https://github.com/SepiHub/StreamChatters">Source and data</a></footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.min.js" integrity="sha512-laAM/mJRoxfgUSDOnpAVE3GGgawvUZ8wQU79lX5sT55mdIKhmc5mOEIy5HcJSAy4K78sQs29wJAr+3GMQUAuMg==" crossorigin="anonymous"></script>
-<script src="assets/app.js?v=19"></script>
+<script src="assets/app.js?v=23"></script>
 </body></html>
