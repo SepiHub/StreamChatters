@@ -11,36 +11,37 @@ const C=[['n','Channel',r=>E(r.n)],
 ['uh','Unique chatters per hour',r=>n0(r.uh),'Different people who typed in a given hour, averaged over the stream. Fairer than the per-stream count, which grows with stream length.'],
 ['uv','Hourly chatters as % of viewers',r=>pc(r.uv),'Unique chatters per hour divided by average viewers. Inflated viewers push this down.'],
 ['xu','Chatters vs normal',r=>`<span class="${cls(r.zuh)}">${sg(r.xu)}</span>`,'Hourly unique chatters compared with the typical VRChat channel of the same size. Coloured when it is an outlier.'],
-['h100','Human chats per min per 100 viewers',r=>r.h100.toFixed(1),'Chat speed scaled to audience size.'],
+['h100','Human chats/min per 100 viewers',r=>r.h100.toFixed(1),'Chat speed scaled to audience size.'],
 ['xh','Chat speed vs normal',r=>`<span class="${cls(r.zh)}">${sg(r.xh)}</span>`,'The same comparison for human chats per minute.'],
 ['pat','Pattern',r=>E(r.pat),'Few chatters: unique chatters well below normal, the shape inflated viewers would leave. Slow chat: chat speed well below normal but a normal number of people. Chat from few people: an unusually high number of messages per person with no matching crowd, the shape of inflated or raffle-driven chat. Very active: well above normal.'],
 ['mpc','Messages per chatter',r=>f1(r.mpc),'Average messages each person sends in a stream.'],
-['top','Top 10 humans’ share',r=>pc(r.top),'Share of human chat written by the ten busiest people in each stream, without bots or the streamer.'],
+['top','Top 10 humans',r=>pc(r.top),'Share of human chat written by the ten busiest people in each stream, without bots or the streamer.'],
 ['one','One-message accounts',r=>pc(r.one),'Share of chatters who typed only once in a stream.'],
-['sub','Subscribed chatters',r=>pc(r.sub),'Share of chatters with a subscriber badge. Fake chatters rarely subscribe.'],
+['sub','Subbed chatters',r=>pc(r.sub),'Share of chatters with a subscriber badge. Fake chatters rarely subscribe.'],
 ['dup','Repeated messages',r=>pc(r.dup),'Share of human messages whose text already appeared in the same stream. Emote spam raises it.'],
 ['cmd','Commands',r=>pc(r.cmd),'Share of human messages that start with “!”, such as raffles and chat games.'],
-['bot','Bot share',r=>pc(r.bot),'Share of all chat written by bots.'],
-['self','Streamer share',r=>pc(r.self),'Share of all chat written by the streamer.'],
+['bot','Bot %',r=>pc(r.bot),'Share of all chat written by bots.'],
+['self','Streamer %',r=>pc(r.self),'Share of all chat written by the streamer.'],
 ['cv','Viewer swing',r=>pc(r.cv),'How much average viewers vary from stream to stream.'],
 ['p','Peak viewers',r=>n0(r.p),'Highest viewer count in the selected dates.'],
 ['fol','Followers',r=>n0(r.fol)],
 ['hrs','Hours streamed',r=>n0(r.hrs),'Hours in the streams counted here.'],
 ['ns','Streams',r=>r.ns]];
-let R=[],S=[],CH={},F,from='',to='',month,key='v',dir=-1,adv=false,full=false,near,who='',m='uh',vis=[];
+let R=[],S=[],CH={},F,from='',to='',month,key='v',dir=-1,full=false,near,who='',m='uh',vis=[];
 const span=()=>from==first&&to==last?'':`${from}_${to}`,link=id=>'#'+id+(span()?'/'+span():'');
 const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('lang').value,mn=+$('min').value||0;
  vis=R.filter(r=>(r.n.toLowerCase().includes(q)||r.id.includes(q))&&(!p||r.pat==p)&&(!l||r.lang==l)&&r.v>=mn);
  vis.sort((a,b)=>{const x=a[key],y=b[key];return x==null?1:y==null?-1:(typeof x=='string'?x.localeCompare(y):x-y)*dir})};
-const BASIC=['n','v','c','h','chg','u','xu'],PAGE=50;
-const table=()=>{pick();const D=adv?C:C.filter(c=>BASIC.includes(c[0])),L=full?vis:vis.slice(0,PAGE);
+// the rest are on each streamer's page
+const MAIN=['n','v','c','h','h100','chg','bot','self','u','xu','top','sub'].map(k=>C.find(c=>c[0]==k)),PAGE=50;
+const table=()=>{pick();const D=MAIN,L=full?vis:vis.slice(0,PAGE);
  $('h').innerHTML=D.map(c=>`<th scope="col" class="k-${c[0]}${c[0]=='pat'?' l':''}"${c[0]==key?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${c[0]}" title="${E(c[3]||'')}">${c[1]}${c[0]==key?(dir>0?'\u00a0↑':'\u00a0↓'):''}</button></th>`).join('');
  $('b').innerHTML=L.map(r=>`<tr>${D.map((c,i)=>i?`<td class="k-${c[0]}${c[0]=='pat'?' l':''}">${c[2](r)}</td>`:`<td><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${D.length}" style="text-align:left">${R.length?'No channel matches.':'No streams on these dates.'}</td></tr>`;
  $('more').hidden=L.length==vis.length;$('more').textContent=`Show all ${vis.length} channels`;
- $('tw').classList.toggle('wide',adv);if(!$('chart').hidden)draw()};
-const defs=()=>$('defs').innerHTML=C.filter(c=>c[3]&&(adv||BASIC.includes(c[0]))).map(c=>`<dt>${c[1]}</dt><dd>${c[3]}</dd>`).join('');
+ if(!$('chart').hidden)draw()};
+const defs=()=>$('defs').innerHTML=[...MAIN,...C.filter(c=>!MAIN.includes(c))].filter(c=>c[3]).map(c=>`<dt>${c[1]}</dt><dd>${c[3]}</dd>`).join('');
 $('more').onclick=()=>{full=true;table()};
-$('adv').onclick=()=>{adv=!adv;$('adv').ariaPressed=adv;$('filters').hidden=!adv;if(!adv){$('pat').value=$('lang').value='';$('min').value=0;if(!BASIC.includes(key)){key='v';dir=-1}}defs();table();try{localStorage.adv=adv?1:''}catch{}};
+$('flt').onclick=()=>{const o=$('filters').hidden;$('filters').hidden=!o;$('flt').ariaExpanded=o};
 $('why').onclick=()=>{const o=$('help').hidden;$('help').hidden=!o;$('why').ariaExpanded=o;$('why').textContent=o?'Hide help':'What is this?'};
 for(const [i,c] of [['vt',false],['vc',true]])$(i).onclick=()=>{$('chart').hidden=!c;$('tw').hidden=c;$('vt').ariaPressed=!c;$('vc').ariaPressed=c;c?($('more').hidden=true,draw()):table()};
 let pts=[];
@@ -61,7 +62,7 @@ $('h').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if
 for(const i of ['q','pat','lang','min'])$(i).oninput=table;
 for(const [i,k] of [['mu','uh'],['mh','h']])$(i).onclick=()=>{m=k;$('mu').ariaPressed=k=='uh';$('mh').ariaPressed=k=='h';draw()};
 $('copy').onclick=async()=>{const q=v=>typeof v=='number'?+v.toFixed(4):`"${String(v??'').replace(/"/g,'""')}"`,t=[C.map(c=>q(c[1])).join(),...vis.map(r=>C.map(c=>q(r[c[0]])).join())].join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy as CSV',1800)};
-defs();try{if(localStorage.adv){adv=true;$('adv').ariaPressed=true;$('filters').hidden=false;defs()}}catch{}
+defs();
 
 // ---- one row per channel from the streams between two dates ----
 const sum=(a,k)=>a.reduce((t,s)=>t+s[k],0),med=a=>{a=[...a].sort((x,y)=>x-y);const i=a.length>>1;return a.length%2?a[i]:(a[i-1]+a[i])/2};
@@ -134,7 +135,7 @@ $('csvg').onpointermove=e=>{const b=$('csvg').getBoundingClientRect(),i=Math.flo
  t.innerHTML=`<b>${nice(s.day)}</b>, ${(s.minutes/60).toFixed(1)} hours<br>${n0(s.avg_viewers)} average viewers<br>${f1(s.human/s.minutes)} human chats/min<br>${f1(s.chatters_hour)} unique chatters an hour`;t.style.display='block';t.style.left=Math.max(0,Math.min(e.clientX-b.left+14,b.width-t.offsetWidth))+'px';t.style.top=(e.clientY-b.top+14)+'px'};
 $('csvg').onpointerleave=()=>{$('ctip').style.display='none';for(const q of $('csvg').querySelectorAll('rect'))q.style.opacity=1};
 // On small screens the calendar starts folded so the data comes first
-const small=matchMedia('(max-width:759px)');$('cald').open=!small.matches;small.onchange=()=>$('cald').open=!small.matches;
+const small=matchMedia('(max-width:1239px)');$('cald').open=!small.matches;small.onchange=()=>$('cald').open=!small.matches;
 // ---- load the database ----
 (async()=>{try{
  const [SQL,buf]=await Promise.all([initSqlJs({locateFile:f=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/'+f}),fetch('data/chat.sqlite',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})]);
