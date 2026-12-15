@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS streams(id INTEGER PRIMARY KEY, login TEXT, start TEX
 # Added later, so older databases get them too: people per minute, what they wrote, and subs, bits, raids and timeouts
 EXTRA = dict(chatters_min='REAL', busiest_min='INTEGER', quiet_min='INTEGER', stayed='INTEGER', first_time='INTEGER', vips='INTEGER', mods='INTEGER',
              replies='INTEGER', emote_only='INTEGER', chars='INTEGER', bits='INTEGER', new_subs='INTEGER', gifts='INTEGER', raids='INTEGER',
-             raiders='INTEGER', timeouts='INTEGER')
+             raiders='INTEGER', timeouts='INTEGER', raid_out='INTEGER')
 LINE = re.compile(r'^@(\S+) :([^! ]+)!\S+ PRIVMSG #\S+ :(.*)$')
 
 
@@ -305,6 +305,33 @@ def recount(db):
         save_top(login, t)
 
 
+def raids_out(db):
+    """Viewers each streamer brought when raiding another logged channel: a real viewer count near the end of their stream."""
+    times = collections.defaultdict(list)
+    for sid, login, start, minutes in db.execute('SELECT id, login, start, minutes FROM streams'):
+        t0 = dt.datetime.fromisoformat(start.replace('Z', '+00:00')).timestamp() * 1000
+        times[login.lower()].append((t0, t0 + minutes * 60000, sid))
+    found = {}
+    for path in CACHE.glob('*.gz'):
+        try:
+            with gzip.open(path, 'rt', encoding='utf8', errors='replace') as f:
+                for line in f:
+                    if 'msg-id=raid;' not in line:
+                        continue
+                    tags = dict(p.partition('=')[::2] for p in line.partition(' ')[0][1:].split(';'))
+                    if tags.get('source-room-id') not in (None, '', tags.get('room-id')):
+                        continue
+                    ts = int(tags.get('tmi-sent-ts') or 0)
+                    for t0, t1, sid in times.get((tags.get('msg-param-login') or '').lower(), ()):
+                        if t0 <= ts <= t1 + 30 * 60000:
+                            found[sid] = int(tags.get('msg-param-viewerCount') or 0)
+        except (OSError, EOFError):
+            pass
+    db.execute('UPDATE streams SET raid_out = NULL')
+    db.executemany('UPDATE streams SET raid_out = ? WHERE id = ?', [(n, sid) for sid, n in found.items()])
+    print(len(found), 'streams ended in a raid on a logged channel')
+
+
 def candidates():
     """Accounts that answer commands, repeat themselves as a moderator, or have 'bot' in the name."""
     bots = bot_names()
@@ -343,6 +370,7 @@ if __name__ == '__main__':
     else:
         db = open_db(DB)
         recount(db) if a.recount else update(db, a.days, a.since)
+        raids_out(db)
         db.commit()
         db.execute('VACUUM')
         print(db.execute('SELECT count(*), min(start), max(start), sum(messages) FROM streams').fetchone())
