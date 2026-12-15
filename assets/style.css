@@ -103,3 +103,4 @@ header .brand,#upd{white-space:nowrap}@container(max-width:520px){#top b{width:5
 #t .nmh{display:flex;gap:10px;align-items:end}#t .nmh button{white-space:nowrap}#t .rk{display:inline-block;min-width:38px;margin-right:8px;padding:1px 6px;border-radius:5px;font-size:13px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;color:var(--dim);background:color-mix(in srgb,var(--t,transparent 0%),var(--bg))}#t .rk[class*=" r"]{color:var(--ink)}
 #t>tbody>tr>td:first-child{white-space:nowrap}
 @media(min-width:601px){#t a.nm{display:inline-block;vertical-align:middle}#t .rk{vertical-align:middle}}
+#part{margin:0 0 12px;padding:8px 14px;border-radius:8px;background:color-mix(in srgb,#d9a441 16%,var(--bg));border:1px solid color-mix(in srgb,#d9a441 40%,var(--bg))}

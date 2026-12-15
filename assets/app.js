@@ -296,7 +296,7 @@ const small=matchMedia('(max-width:1239px)');$('cald').open=!small.matches;small
  const [SQL,buf]=await Promise.all([initSqlJs({locateFile:f=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/'+f}),fetch('data/chat.sqlite',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})]);
  const db=new SQL.Database(new Uint8Array(buf)),q=t=>{const r=db.exec(t)[0];return r?r.values.map(v=>Object.fromEntries(r.columns.map((c,i)=>[c,v[i]]))):[]};
  for(const c of q('SELECT * FROM channels'))CH[c.login]=c;
- S=q('SELECT * FROM streams WHERE gap_hours=0 ORDER BY start');$('gaps').textContent=n0(q('SELECT count(*) n FROM streams WHERE gap_hours>0')[0].n);const up=q("SELECT value FROM meta WHERE key='updated'")[0]?.value;db.close();
+ S=q('SELECT * FROM streams WHERE gap_hours=0 ORDER BY start');$('gaps').textContent=n0(q('SELECT count(*) n FROM streams WHERE gap_hours>0')[0].n);const up=q("SELECT value FROM meta WHERE key='updated'")[0]?.value,part=q("SELECT value FROM meta WHERE key='partial'")[0]?.value;db.close();if(part){$('part').textContent=part;$('part').hidden=false}
  for(const s of S){s.day=iso(new Date(s.start));all[s.day]=(all[s.day]||0)+1}
  first=S[0].day;last=S[S.length-1].day;
  $('upd').textContent=`Updated ${new Date(up).toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'})}`;$('upd').title='Updated by hand, so newer streams are missing until the next update.';
