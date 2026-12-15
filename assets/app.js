@@ -116,11 +116,11 @@ const signs=r=>{const bad=[],good=[];for(const[t,g,ks]of SIGNS){const q=ks.split
  if(r.rs===0&&r.v>=300&&r.ns>=30)bad.push([2,'r1','Never seen raiding',`Raids seen: <b>0</b> in ${r.ns} streams`,'Most big channels raid other VRChat streamers now and then']);
  bad.sort((a,b)=>b[0]-a[0]);return{bad,good}};
 const sus=r=>{const{bad,good}=r;
- // every other number on the page that leans red, strongest first
- const used=new Set(bad.map(b=>b[5])),more=C.map(c=>c[0]).filter(k=>k in RED&&!used.has(k)&&!SAME[k]&&shade(r,k)[0][0]=='r').sort((a,b)=>Math.abs(score(r,b))-Math.abs(score(r,a)));
- $('more').innerHTML=more.map(k=>{const d=C.find(c=>c[0]==k),[c,t]=shade(r,k);return`<div class="${c}" title="${d[3]}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd><small>${t}. Normal: ${d[2]({[k]:typical(r,k)})}</small></div>`}).join('');$('morew').hidden=!more.length;
- $('sus').innerHTML=bad.map(([,c,t,a,n])=>`<li class="${c}"><b>${t}</b><span>${a}</span><span class="dim">${n}</span></li>`).join('')||'<li class="none">No suspicious numbers on these dates.</li>';
- $('fine').textContent=(good.length?`Looks healthy: ${good.join(', ')}. `:'')+(r.ns<3?`Based on only ${r.ns} ${r.ns==1?'stream':'streams'}, so don’t read much into it.`:'')};
+ // same look as a card in the ranked list: every sign in a line, then the key numbers and every other red one as tiles
+ const ks=[...RANKSTATS.slice(2),...C.map(c=>c[0]).filter(k=>k in RED&&!SAME[k]&&!RANKSTATS.includes(k)&&shade(r,k)[0][0]=='r')];
+ $('sgn').innerHTML=bad.map(b=>`<li><b>${b[2]}</b> ${b[3]} <span class="dim">(${b[4][0].toLowerCase()+b[4].slice(1)})</span></li>`).join('')+(good.length?`<li class="ok"><b>In their favour</b> ${good.join(', ')}</li>`:'')||'<li class="none">No suspicious numbers on these dates.</li>';
+ $('more').innerHTML=ks.map(k=>{const d=C.find(c=>c[0]==k),[s,t]=shade(r,k);return`<div class="${s}" title="${t||d[3]}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd></div>`}).join('');
+ $('fine').textContent=(r.ns<3?`Based on only ${r.ns} ${r.ns==1?'stream':'streams'}, so don’t read much into it.`:'')};
 const START=new Set(G.map(g=>g[1][0][0])),kc=c=>`k-${c[0]}${TEXT.includes(c[0])?' l':''}${START.has(c[0])?' gs':''}`;
 const table=()=>{pick();
  $('h').innerHTML=COLS.map(c=>`<th scope="col" class="${kc(c)}"${c[0]==key?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${c[0]}" title="${E(c[3]||'')}">${c[1]}${c[0]==key?(dir>0?' ↑':' ↓'):''}</button></th>`).join('');
