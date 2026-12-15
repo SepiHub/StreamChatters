@@ -85,6 +85,8 @@ const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('
 const RED={big:-1,vx:1,fl:-1,stv:-1,stp:-1,um:-1,h:-1,c:-1,u:-1,uh:-1,ul:-1,h100:-1,um100:-1,xu:-1,xh:-1,uv:-1,stay:-1,quiet:1,one:1,og:1,own:1,bot:1,self:1,ro:-1},ODD=['chg','vf','sub','top','mpc','dup','first','fs','rep','emo','len','cmd','pk','cv','pr','vip','mod','subs','gifts','bits','raids','raiders','to'],SAME={xu:'uh',xh:'h'},RATIO=['big','vx','og','uv','cv','vf','stv','stp','ro'];
 const flat=(k,x)=>k=='fl'?Math.log(Math.max(x-1,.02)):k=='chg'?Math.asin(Math.sqrt(Math.min(1,Math.max(0,-x/100)))):PCT.includes(k)&&!RATIO.includes(k)?Math.asin(Math.sqrt(Math.min(1,x))):ODD.includes(k)&&!RATIO.includes(k)?Math.log(x+1):Math.log(Math.max(x,.01));
 let N={};
+// the game's own event channel: shown with its numbers, but never judged or ranked
+const OFF=new Set(['vrchat']),NOTE='Official VRChat channel, so it isn’t ranked';
 const RB=[150,600],band=v=>RB.filter(b=>v>=b).length;
 const norm=rows=>{const bg=rows.filter(r=>r.big>0).map(r=>r.big);N.bigm=bg.length>=8?med(bg):null;const vx=rows.filter(r=>r.vx>0).map(r=>r.vx);N.vxm=vx.length?med(vx):1;N.raid=[0,1,2].map(i=>{const q=rows.filter(r=>r.rs!=null&&band(r.v)==i),n=q.reduce((t,r)=>t+r.ns,0);return n>=100?q.reduce((t,r)=>t+r.rs,0)/n:null});for(const k of [...Object.keys(RED),...ODD]){if(SAME[k])continue;const q=rows.filter(r=>r[k]!=null),x=q.map(r=>Math.log(r.v)),y=q.map(r=>flat(k,r[k])),sl=[];for(let i=0;i<x.length;i++)for(let j=0;j<i;j++)if(Math.abs(x[i]-x[j])>.1)sl.push((y[i]-y[j])/(x[i]-x[j]));if(!sl.length)continue;
  const b=med(sl),a=med(y.map((t,i)=>t-b*x[i])),d=y.map((t,i)=>t-b*x[i]-a),least=PCT.includes(k)&&!RATIO.includes(k)||k=='chg'?.03:.12,
@@ -92,7 +94,7 @@ const norm=rows=>{const bg=rows.filter(r=>r.big>0).map(r=>r.big);N.bigm=bg.lengt
   side=s=>{const q=d.map(t=>t*s).filter(t=>t>0);return Math.max(least,q.length?med(q)*1.4826:0)};N[k]={a,b,up:side(1),dn:side(-1)}}};
 // the same average every stream (300 give or take 15) is suspicious at any size, so it is always red however steady others are
 const score=(r,k)=>{k=SAME[k]||k;if(k=='vx')return r.vx>0?Math.max(0,3*Math.log(r.vx/1.5)/Math.log(4/1.5)):0;if(k=='big')return r.big>0&&N.bigm?Math.log(r.big/N.bigm)/.2:0;const n=N[k];if(!n||r[k]==null)return 0;const d=flat(k,r[k])-n.a-n.b*Math.log(r.v),z=d/(d>0?n.up:n.dn);return(k=='stv'||k=='stp')&&r[k]<=.08?Math.min(z,r[k]<=.05?-3.5:-2):z};
-const shade=(r,k)=>{if(k=='pat')return[{'Few chatters':'r2','Slow chat':'r1','Chat from few people':'b1','Very active':'g1'}[r.pat]||'',''];if(k=='sus')return[r.sus?susc(r.sus):'',r.bad?.map(b=>b[2]).join(', ')||''];
+const shade=(r,k)=>{if(OFF.has(r.id))return['',k=='sus'?NOTE:''];if(k=='pat')return[{'Few chatters':'r2','Slow chat':'r1','Chat from few people':'b1','Very active':'g1'}[r.pat]||'',''];if(k=='sus')return[r.sus?susc(r.sus):'',r.bad?.map(b=>b[2]).join(', ')||''];
  if(k=='gap'&&r.gapz>=2||k=='odd'&&r.odd)return[k=='odd'?'r'+Math.min(3,r.odd):lvl(r.gapz),k=='odd'?'See this streamer’s page for which months':`Viewers grew in ${mname(r.gapm)}, chatters didn’t keep up`];if(k=='rs'&&r.rsz>=1.5)return[rcls(Math.min(3,r.rsz))+(r.worst?.has('rs')?' worst':''),'Fewer raids than streamers this size usually make'];if(k=='spk'&&r.spk)return['b'+Math.min(3,r.spk),'Streams far above the month’s typical one'];if(k=='jmp'&&r.jmp>=75)return['b1','A big jump; see whether chatters followed'];
  if(!(k in RED||ODD.includes(k)))return['',''];const z=score(r,k),d=Math.abs(z);if(d<1.5)return['',''];
  const up=k=='chg'?z<0:z>0,c=k in RED?(z*RED[k]>0?'r':'g'):'b';const e=c=='r'&&r.v<200?d-1:d;if(e<1.5)return['',''];const L=c=='r'?lev(e):Math.min(3,e<2.5?1:e<3.5?2:3),w=c=='r'&&r.worst?.has(k);return[c+L+(w?' worst':''),`${w?'The worst of all channels on these dates. ':''}${e<2.5?'Unusually':e<3.5?'Very':e<6?'Extremely':'Off the charts'} ${up?'high':'low'} for this many viewers`]};
@@ -108,7 +110,7 @@ const W={'Few people chat for a big channel':2,'Viewers outgrew chat':1.5,'Viewe
  'Raids bring far fewer viewers than they average':.3,'Rarely raids':.3,'Never seen raiding':.3,
  'People leave quickly':.5},LN=Math.log,worth=b=>Math.min(b[0],5)*(W[b[2]]??.5);
 const sizew=v=>.2+.8*Math.min(1,Math.max(0,LN(v/100)/LN(3)))+.3*Math.min(1,Math.max(0,LN(v/300)/LN(10/3)));
-const judge=r=>{const{bad,good}=signs(r);const dup=bad.some(b=>b[5]=='big');r.bad=bad.filter(b=>!(dup&&b[2]=='Few chatters')).sort((a,b)=>worth(b)-worth(a)); // the same thing counts once
+const judge=r=>{if(OFF.has(r.id)){r.bad=[];r.good=[];r.sus=null;return}const{bad,good}=signs(r);const dup=bad.some(b=>b[5]=='big');r.bad=bad.filter(b=>!(dup&&b[2]=='Few chatters')).sort((a,b)=>worth(b)-worth(a)); // the same thing counts once
  r.good=good;r.sus=r.ns<3?null:sizew(r.v)*r.bad.reduce((t,b)=>t+worth(b),0)};
 const RANKSTATS='v ns big vx og fl stv ro rs uh um100 h h100 quiet one own sub stay vf gv gu raiders'.split(' ');
 const podium=()=>{const L=R.filter(r=>r.sus>=3&&r.bad.some(b=>CORE.includes(b[2]))).sort((a,b)=>b.sus-a.sus).slice(0,20);
@@ -129,14 +131,14 @@ const signs=r=>{const bad=[],good=[];for(const[t,g,ks]of SIGNS){const q=ks.split
 const sus=r=>{const{bad,good}=r;
  // same look as a card in the ranked list: every sign in a line, then the key numbers and every other red one as tiles
  const ks=[...RANKSTATS.slice(2),...C.map(c=>c[0]).filter(k=>k in RED&&!SAME[k]&&!RANKSTATS.includes(k)&&shade(r,k)[0][0]=='r')];
- $('sgn').innerHTML=bad.map(b=>`<li><b>${b[2]}</b> ${b[3]}${r.worst?.has(b[5])?' <em class="wst">worst of all</em>':''} <span class="dim">(${b[4][0].toLowerCase()+b[4].slice(1)})</span></li>`).join('')+(good.length?`<li class="ok"><b>In their favour</b> ${good.join(', ')}</li>`:'')||'<li class="none">No suspicious numbers on these dates.</li>';
+ $('sgn').innerHTML=bad.map(b=>`<li><b>${b[2]}</b> ${b[3]}${r.worst?.has(b[5])?' <em class="wst">worst of all</em>':''} <span class="dim">(${b[4][0].toLowerCase()+b[4].slice(1)})</span></li>`).join('')+(good.length?`<li class="ok"><b>In their favour</b> ${good.join(', ')}</li>`:'')||`<li class="none">${OFF.has(r.id)?NOTE+'. Event streams draw many people who watch without chatting.':'No suspicious numbers on these dates.'}</li>`;
  $('more').innerHTML=ks.map(k=>tile(r,k)).join('');
  $('fine').textContent=(r.ns<3?`Based on only ${r.ns} ${r.ns==1?'stream':'streams'}, so don’t read much into it.`:'')};
 const START=new Set(G.map(g=>g[1][0][0])),kc=c=>`k-${c[0]}${TEXT.includes(c[0])?' l':''}${START.has(c[0])?' gs':''}`;
 const table=()=>{pick();
  const sb=k=>`<button data-k="${k}" title="Overall sus ranking among all channels on these dates">Sus rank${k==key?(dir>0?' ↑':' ↓'):''}</button>`;
  $('h').innerHTML=COLS.map((c,i)=>!i?`<th scope="col" class="${kc(c)}"${key=='rk'||key=='n'?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><div class="nmh">${sb('rk')}<button data-k="n">Channel${key=='n'?(dir>0?' ↑':' ↓'):''}</button></div></th>`:`<th scope="col" class="${kc(c)}"${c[0]==key?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${c[0]}" title="${E(c[3]||'')}">${c[1]}${c[0]==key?(dir>0?' ↑':' ↓'):''}</button></th>`).join('');
- $('b').innerHTML=vis.map(r=>`<tr>${COLS.map((c,i)=>i?(([s,t])=>`<td class="${kc(c)} ${s}"${t?` title="${t}"`:''}>${c[2](r)}</td>`)(shade(r,c[0])):`<td><span class="rk ${susc(r.sus)}" title="${r.rk?'Sus rank #'+r.rk:'Not ranked: fewer than 3 streams'}">${r.rk?'#'+r.rk:'–'}</span><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${COLS.length}" ><span class="none">${R.length?'No channel matches.':'No streams on these dates.'}</span></td></tr>`;
+ $('b').innerHTML=vis.map(r=>`<tr>${COLS.map((c,i)=>i?(([s,t])=>`<td class="${kc(c)} ${s}"${t?` title="${t}"`:''}>${c[2](r)}</td>`)(shade(r,c[0])):`<td><span class="rk ${susc(r.sus)}" title="${r.rk?'Sus rank #'+r.rk:OFF.has(r.id)?NOTE:'Not ranked: fewer than 3 streams'}">${r.rk?'#'+r.rk:'–'}</span><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${COLS.length}" ><span class="none">${R.length?'No channel matches.':'No streams on these dates.'}</span></td></tr>`;
  $('cnt').textContent=vis.length<R.length?`Showing ${vis.length} of ${R.length} channels.`:'';
  if(!$('chart').hidden)draw()};
 $('pmore').onclick=()=>$('ranked').scrollIntoView();
@@ -201,8 +203,8 @@ const months=s=>{const m={};for(const x of s){const o=m[x.day.slice(0,7)]??={m:x
 const ix=m=>m.slice(0,4)*12+ +m.slice(5,7),pairs=mo=>mo.slice(1).map((b,i)=>{const a=mo[i],dv=Math.log(b.v/a.v),du=Math.log(b.u/a.u);return{a,b,dv,du,e:du-F.uh.b*dv}}).filter(p=>ix(p.b.m)-ix(p.a.m)<=2);
 let GS=.3;const lvl=z=>'r'+lev(z),pct=x=>(Math.exp(x)-1)*100;
 // 'up': viewers jumped, chatters didn't. 'down': viewers dropped, chatters didn't
-const oddity=p=>{const z=p.e/GS;return p.dv>=Math.log(1.3)&&z<=-2?'up':p.dv<=Math.log(.75)&&z>=2?'down':''};
-const growth=r=>{const p=r.pairs=pairs(r.mo),l=p[p.length-1],big=p.filter(q=>q.dv>=Math.log(1.3)).sort((a,b)=>a.e-b.e)[0],top=[...p].sort((a,b)=>b.dv-a.dv)[0];
+const oddity=p=>{if(p.off)return'';const z=p.e/GS;return p.dv>=Math.log(1.3)&&z<=-2?'up':p.dv<=Math.log(.75)&&z>=2?'down':''};
+const growth=r=>{const p=r.pairs=pairs(r.mo).map(q=>({...q,off:OFF.has(r.id)})),l=p[p.length-1],big=p.filter(q=>q.dv>=Math.log(1.3)).sort((a,b)=>a.e-b.e)[0],top=[...p].sort((a,b)=>b.dv-a.dv)[0];
  r.gv=l?pct(l.dv):null;r.gu=l?pct(l.du):null;r.odd=p.length?p.filter(oddity).length:null;r.gap=big&&big.e<0?pct(big.e):null;r.spk=r.mo.length?r.mo.reduce((t,o)=>t+o.spike.length,0):null;r.gapz=big?-big.e/GS:0;r.gapm=big?.b.m;r.jmp=top&&top.dv>0?pct(top.dv):null;r.jmon=r.jmp==null?null:top.b.m};
 // ---- calendar; days are 'YYYY-MM-DD' strings in the visitor's time zone ----
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,day=s=>new Date(+s.slice(0,4),s.slice(5,7)-1,+s.slice(8,10)),nice=s=>day(s).toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'}),back=(s,n)=>{const d=day(s);d.setDate(d.getDate()-n);return iso(d)};
@@ -215,11 +217,11 @@ const cal=()=>{const y=month.getFullYear(),mo=month.getMonth(),n=new Date(y,mo+1
  $('prev').disabled=k<=first.slice(0,7);$('next').disabled=k>=last.slice(0,7);paint()};
 // the channel furthest into the red on each stat gets marked, so the worst offenders stand out
 let RK={};
-const rankOf=(r,k)=>{if(!RK[k]){const v=x=>k=='rs'?x.rsz:k in RED?score(x,k)*RED[k]:x[k],q=R.filter(x=>x[k]!=null&&(k!='rs'||x.rsz!=null)).sort((a,b)=>v(b)-v(a));RK[k]=new Map(q.map((x,i)=>[x,i+1]));RK[k].n=q.length}
+const rankOf=(r,k)=>{if(!RK[k]){const v=x=>k=='rs'?x.rsz:k in RED?score(x,k)*RED[k]:x[k],q=R.filter(x=>x[k]!=null&&(k!='rs'||x.rsz!=null)&&!(OFF.has(x.id)&&(k in RED||k=='rs'))).sort((a,b)=>v(b)-v(a));RK[k]=new Map(q.map((x,i)=>[x,i+1]));RK[k].n=q.length}
  const i=RK[k].get(r);return i?`#${i} ${k in RED||k=='rs'?'most sus':'highest'} of ${RK[k].n}`:''};
 const tile=(r,k,t0)=>{const d=C.find(c=>c[0]==k),[s,t]=shade(r,k);return`<div class="${s}" title="${t||t0||d[3]}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd><small>${rankOf(r,k)}</small></div>`};
-const markWorst=rows=>{RK={};rows.filter(r=>r.sus!=null).sort((a,b)=>b.sus-a.sus).forEach((r,i)=>r.rk=i+1);for(const r of rows)r.worst=new Set();for(const k of Object.keys(RED)){if(SAME[k])continue;let b=null,bz=2.5;for(const r of rows){if(r.ns<3)continue;const z=score(r,k)*RED[k];if(z>bz){bz=z;b=r}}b?.worst.add(k)}
- for(const r of rows)if(r.rsz>=2.5&&!rows.some(o=>o.rsz>r.rsz))r.worst.add('rs')};
+const markWorst=rows=>{RK={};rows.filter(r=>r.sus!=null).sort((a,b)=>b.sus-a.sus).forEach((r,i)=>r.rk=i+1);for(const r of rows)r.worst=new Set();for(const k of Object.keys(RED)){if(SAME[k])continue;let b=null,bz=2.5;for(const r of rows){if(r.ns<3||OFF.has(r.id))continue;const z=score(r,k)*RED[k];if(z>bz){bz=z;b=r}}b?.worst.add(k)}
+ for(const r of rows)if(r.rsz>=2.5&&!OFF.has(r.id)&&!rows.some(o=>o.rsz>r.rsz&&!OFF.has(o.id)))r.worst.add('rs')};
 const apply=()=>{R=rate(group(S.filter(s=>s.day>=from&&s.day<=to)));markWorst(R);
  $('lead').textContent=`${n0(R.length)} channels, ${n0(R.reduce((t,r)=>t+r.ns,0))} streams, ${n0(sum(S.filter(s=>s.day>=from&&s.day<=to),'messages'))} messages. Click a name for details.`;
  const h=who?link(who):span()?'#'+span():location.pathname;try{history.replaceState(null,'',h)}catch{}if(who)person();else{podium();table()}};
@@ -249,7 +251,7 @@ const files={};let ps=[],bs=[];
 const person=()=>{const id=who,c=CH[id],r=R.find(x=>x.id==id);$('pname').textContent=c.name;
  {const q=R.filter(x=>x.sus!=null).sort((a,b)=>b.sus-a.sus),i=r?q.indexOf(r):-1,b=document.createElement('span');b.id='prank';
   if(i>=0){b.className=susc(r.sus)||'none';b.textContent=`#${i+1} most sus of ${q.length}`;b.title=`Sus score ${r.sus.toFixed(1)}. Ranked among all channels with 3 or more streams on these dates.`}
-  else{b.className='none';b.textContent='Not ranked: fewer than 3 streams'}$('pname').append(b)}$('back').href=span()?'#'+span():'#';
+  else{b.className='none';b.textContent=OFF.has(id)?'Not ranked: official VRChat channel':'Not ranked: fewer than 3 streams'}$('pname').append(b)}$('back').href=span()?'#'+span():'#';
  $('ptw').href='https://www.twitch.tv/'+id;$('ptw').textContent='twitch.tv/'+id;
  $('pinfo').textContent=` · ${c.language} · ${n0(c.followers||0)} followers`;
  ps=S.filter(s=>s.login==id&&s.day>=from&&s.day<=to);$('pbody').hidden=!r;
