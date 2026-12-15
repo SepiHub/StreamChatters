@@ -110,13 +110,16 @@ const podium=()=>{const L=R.filter(r=>r.sus>=3&&r.bad.length>1&&r.bad.some(b=>CO
  <dl>${RANKSTATS.slice(2).map(k=>{const d=C.find(c=>c[0]==k),[s,t]=shade(r,k);return`<div class="${s}" title="${t}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd></div>`}).join('')}</dl></li>`).join('');
  $('ranked').hidden=$('pmore').hidden=!L.length;$('rankn').textContent=`Top ${L.length} suspicious, and why`;$('pmore').textContent=`See top ${L.length} and why`};
 const susc=x=>x>=10?'r3':x>=6?'r2':x>=3?'r1':'';
-const signs=r=>{const bad=[],good=[];for(const[t,g,ks]of SIGNS){const q=ks.split(' ').map(k=>[score(r,k)*RED[k],k]).sort((a,b)=>b[0]-a[0]),[z,k]=q[0],d=C.find(c=>c[0]==k);if(z>=1.5)bad.push([z,shade(r,k)[0],t,`${d[1]}: <b>${d[2](r)}</b>`,`Normal at this size: ${d[2]({[k]:typical(r,k)})}`]);else if(q[q.length-1][0]<=-1.5)good.push(g)}
+const signs=r=>{const bad=[],good=[];for(const[t,g,ks]of SIGNS){const q=ks.split(' ').map(k=>[score(r,k)*RED[k],k]).sort((a,b)=>b[0]-a[0]),[z,k]=q[0],d=C.find(c=>c[0]==k);if(z>=1.5)bad.push([z,shade(r,k)[0],t,`${d[1]}: <b>${d[2](r)}</b>`,`Normal at this size: ${d[2]({[k]:typical(r,k)})}`,k]);else if(q[q.length-1][0]<=-1.5)good.push(g)}
  for(const way of['up','down']){const p=r.pairs.filter(q=>oddity(q)==way).sort((a,b)=>Math.abs(b.e)-Math.abs(a.e))[0];if(p){const z=Math.abs(p.e)/GS;bad.push([z,lvl(z),way=='up'?'Viewers jumped, chatters didn’t follow':'Viewers dropped, chatters didn’t',`${mname(p.b.m)}: viewers <b>${sg(pct(p.dv))}</b>, chatters <b>${sg(pct(p.du))}</b>`,`Normal for that change: chatters ${sg(pct(F.uh.b*p.dv))}`])}}
  // we only see raids on channels we log, so not raiding only counts for big channels with plenty of streams
  if(r.rs===0&&r.v>=300&&r.ns>=30)bad.push([2,'r1','Never seen raiding',`Raids seen: <b>0</b> in ${r.ns} streams`,'Most big channels raid other VRChat streamers now and then']);
  bad.sort((a,b)=>b[0]-a[0]);return{bad,good}};
 const sus=r=>{const{bad,good}=r;
- $('sus').innerHTML=bad.slice(0,5).map(([,c,t,a,n])=>`<li class="${c}"><b>${t}</b><span>${a}</span><span class="dim">${n}</span></li>`).join('')||'<li class="none">No suspicious numbers on these dates.</li>';
+ // every other number on the page that leans red, strongest first
+ const used=new Set(bad.map(b=>b[5])),more=C.map(c=>c[0]).filter(k=>k in RED&&!used.has(k)&&!SAME[k]&&shade(r,k)[0][0]=='r').sort((a,b)=>Math.abs(score(r,b))-Math.abs(score(r,a)));
+ $('more').innerHTML=more.map(k=>{const d=C.find(c=>c[0]==k),[c,t]=shade(r,k);return`<div class="${c}" title="${d[3]}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd><small>${t}. Normal: ${d[2]({[k]:typical(r,k)})}</small></div>`}).join('');$('morew').hidden=!more.length;
+ $('sus').innerHTML=bad.map(([,c,t,a,n])=>`<li class="${c}"><b>${t}</b><span>${a}</span><span class="dim">${n}</span></li>`).join('')||'<li class="none">No suspicious numbers on these dates.</li>';
  $('fine').textContent=(good.length?`Looks healthy: ${good.join(', ')}. `:'')+(r.ns<3?`Based on only ${r.ns} ${r.ns==1?'stream':'streams'}, so don’t read much into it.`:'')};
 const START=new Set(G.map(g=>g[1][0][0])),kc=c=>`k-${c[0]}${TEXT.includes(c[0])?' l':''}${START.has(c[0])?' gs':''}`;
 const table=()=>{pick();

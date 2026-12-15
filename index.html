@@ -3,7 +3,7 @@
 <title>StreamChatters</title>
 <meta name="description" content="Average viewers, chat speed and unique chatters for VRChat streamers on Twitch, with bots and the streamer removed, for any dates you pick.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=32"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
+<link rel="stylesheet" href="assets/style.css?v=33"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
 <header><div><a class="brand" href="#">StreamChatters</a><span class="dim s" id="sub">VRChat streamers on Twitch: chat compared with viewers</span></div>
 <div class="r"><span class="dim s" id="upd"></span><button id="theme" title="Switch between dark and light">Light</button></div></header>
 <div class="top"><aside><details class="cal" id="cald" open><summary><span id="rng" aria-live="polite">Dates</span><span class="chg"></span></summary>
@@ -46,7 +46,7 @@
 </div>
 <div id="person" hidden><a id="back" href="#">← All channels</a><h1 id="pname"></h1><p class="s"><a id="ptw"></a><span id="pinfo" class="dim"></span></p>
 <p id="psum" class="s dim"></p><div id="tiles"></div>
-<div id="pbody"><h2>Most suspicious</h2><p class="s dim">Compared with channels of the same size. A reason to look closer, not proof: raids, a front page spot, lurkers and chat settings can do this too.</p><ol id="sus"></ol><p class="s dim" id="fine"></p>
+<div id="pbody"><h2>Most suspicious</h2><p class="s dim">Compared with channels of the same size. A reason to look closer, not proof: raids, a front page spot, lurkers and chat settings can do this too.</p><ol id="sus"></ol><p class="s dim" id="fine"></p><div id="morew" hidden><h3>Other red numbers</h3><dl id="more"></dl></div>
 <h2>Over time</h2><p id="tnone" class="s dim">Needs at least two months with 3 streams each. Pick a longer period in the calendar.</p>
 <div id="tbox"><p class="s dim">A typical stream each month. Viewers and chatters should move together; red marks where they came apart. 100% is this channel’s own average.</p>
 <div id="gplot"><svg id="gsvg" width="100%" role="img" aria-label="Viewers and unique chatters per hour by month, also in the month table"></svg><div id="gtip" class="tip"></div></div>
@@ -61,5 +61,5 @@
 <footer class="s dim">Odd numbers aren’t proof of viewbotting. Not affiliated with Twitch or VRChat. <a href="https://github.com/SepiHub/StreamChatters">Source and data</a></footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.min.js" integrity="sha512-laAM/mJRoxfgUSDOnpAVE3GGgawvUZ8wQU79lX5sT55mdIKhmc5mOEIy5HcJSAy4K78sQs29wJAr+3GMQUAuMg==" crossorigin="anonymous"></script>
-<script src="assets/app.js?v=32"></script>
+<script src="assets/app.js?v=33"></script>
 </body></html>
