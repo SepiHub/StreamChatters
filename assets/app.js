@@ -22,6 +22,7 @@ const C=[['n','Channel',r=>E(r.n)],
 ['dup','Repeated messages',r=>pc(r.dup),'Share of human messages whose text already appeared in the same stream. Emote spam raises it.'],
 ['cmd','Commands',r=>pc(r.cmd),'Share of human messages that start with “!”, such as raffles and chat games.'],
 ['bot','Bot %',r=>pc(r.bot),'Share of all chat written by bots.'],
+['own','Streamer + bots %',r=>pc(r.own),'Share of all chat written by the streamer or by bots, so not by viewers.'],
 ['self','Streamer %',r=>pc(r.self),'Share of all chat written by the streamer.'],
 ['cv','Viewer swing',r=>pc(r.cv),'How much average viewers vary from stream to stream.'],
 ['p','Peak viewers',r=>n0(r.p),'Highest viewer count in the selected dates.'],
@@ -69,8 +70,8 @@ const C=[['n','Channel',r=>E(r.n)],
 ['spk','One-off spikes',r=>r.spk==null?'–':r.spk,'Streams with at least 4 times the viewers of that month’s typical stream. Often a Twitch front page spot, an event or a huge raid, so they don’t count as odd months.'],
 ['jmon','Month of that jump',r=>r.jmon?mname(r.jmon):'–']];
 // columns in table order; the headings double as jump buttons over the table
-const G=[['Main','v sus um c h u h100 um100 chg bot self xu pat'],['Viewers','p pr fl stv stp ro rs cv vh fol vf'],['Growth','gv gu gap odd jmp jmon spk'],['Chat speed','xh pk quiet msgs hm'],['Chatters','uh uv ul one first fs stay sub vip mod top mpc'],['Messages','rep emo len dup cmd'],['Support','subs gifts bits raids raiders to'],['Streams','ns hrs slen lastd lang']].map(([t,k])=>[t,k.split(' ').map(k=>C.find(c=>c[0]==k))]);
-const TEXT=['pat','lang','lastd','jmon'],PCT=['uv','top','one','sub','dup','cmd','bot','self','cv','vf','stv','stp','quiet','stay','first','rep','emo'],COLS=[C[0],...G.flatMap(g=>g[1])];
+const G=[['Main','v sus um c h u h100 um100 chg own bot self xu pat'],['Viewers','p pr fl stv stp ro rs cv vh fol vf'],['Growth','gv gu gap odd jmp jmon spk'],['Chat speed','xh pk quiet msgs hm'],['Chatters','uh uv ul one first fs stay sub vip mod top mpc'],['Messages','rep emo len dup cmd'],['Support','subs gifts bits raids raiders to'],['Streams','ns hrs slen lastd lang']].map(([t,k])=>[t,k.split(' ').map(k=>C.find(c=>c[0]==k))]);
+const TEXT=['pat','lang','lastd','jmon'],PCT=['uv','top','one','sub','dup','cmd','bot','self','own','cv','vf','stv','stp','quiet','stay','first','rep','emo'],COLS=[C[0],...G.flatMap(g=>g[1])];
 let R=[],S=[],CH={},F,from='',to='',month,key='v',dir=-1,near,who='',m='uh',vis=[];
 const span=()=>from==first&&to==last?'':`${from}_${to}`,link=id=>'#'+id+(span()?'/'+span():'');
 const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('lang').value,rules=[...$('rules').children].map(d=>{const[k,o,v]=d.children;return v.value===''?0:[k.value,o.value,v.value/(PCT.includes(k.value)?100:1)]}).filter(Boolean);
@@ -78,7 +79,7 @@ const pick=()=>{const q=$('q').value.trim().toLowerCase(),p=$('pat').value,l=$('
  vis.sort((a,b)=>{const x=a[key],y=b[key];return x==null?1:y==null?-1:(typeof x=='string'?x.localeCompare(y):x-y)*dir})};
 // ---- shading: how far a number is from normal for that many viewers. Red when it is off the way fake viewers or
 // fake chat would push it, green when it is off the other way, blue when it is just unusual. Plain totals are not shaded. ----
-const RED={fl:-1,stv:-1,stp:-1,um:-1,h:-1,c:-1,u:-1,uh:-1,ul:-1,h100:-1,um100:-1,xu:-1,xh:-1,uv:-1,stay:-1,quiet:1,ro:-1},ODD=['chg','vf','sub','top','mpc','dup','one','bot','self','first','fs','rep','emo','len','cmd','pk','cv','pr','vip','mod','subs','gifts','bits','raids','raiders','to'],SAME={xu:'uh',xh:'h'},RATIO=['uv','cv','vf','stv','stp','ro'];
+const RED={fl:-1,stv:-1,stp:-1,um:-1,h:-1,c:-1,u:-1,uh:-1,ul:-1,h100:-1,um100:-1,xu:-1,xh:-1,uv:-1,stay:-1,quiet:1,one:1,own:1,bot:1,self:1,ro:-1},ODD=['chg','vf','sub','top','mpc','dup','first','fs','rep','emo','len','cmd','pk','cv','pr','vip','mod','subs','gifts','bits','raids','raiders','to'],SAME={xu:'uh',xh:'h'},RATIO=['uv','cv','vf','stv','stp','ro'];
 const flat=(k,x)=>k=='fl'?Math.log(Math.max(x-1,.02)):k=='chg'?Math.asin(Math.sqrt(Math.min(1,Math.max(0,-x/100)))):PCT.includes(k)&&!RATIO.includes(k)?Math.asin(Math.sqrt(Math.min(1,x))):ODD.includes(k)&&!RATIO.includes(k)?Math.log(x+1):Math.log(Math.max(x,.01));
 let N={};
 const RB=[150,600],band=v=>RB.filter(b=>v>=b).length;
@@ -89,24 +90,23 @@ const norm=rows=>{N.raid=[0,1,2].map(i=>{const q=rows.filter(r=>r.rs!=null&&band
 // the same average every stream (300 give or take 15) is suspicious at any size, so it is always red however steady others are
 const score=(r,k)=>{k=SAME[k]||k;const n=N[k];if(!n||r[k]==null)return 0;const d=flat(k,r[k])-n.a-n.b*Math.log(r.v),z=d/(d>0?n.up:n.dn);return(k=='stv'||k=='stp')&&r[k]<=.08?Math.min(z,r[k]<=.05?-3.5:-2):z};
 const shade=(r,k)=>{if(k=='pat')return[{'Few chatters':'r2','Slow chat':'r1','Chat from few people':'b1','Very active':'g1'}[r.pat]||'',''];if(k=='sus')return[r.sus?susc(r.sus):'',r.bad?.map(b=>b[2]).join(', ')||''];
- if(k=='gap'&&r.gapz>=2||k=='odd'&&r.odd)return[k=='odd'?'r'+Math.min(3,r.odd):lvl(r.gapz),k=='odd'?'See this streamer’s page for which months':`Viewers grew in ${mname(r.gapm)}, chatters didn’t keep up`];if(k=='rs'&&r.rsz>=1.5)return[rcls(r.rsz)+(r.worst?.has('rs')?' worst':''),'Fewer raids than streamers this size usually make'];if(k=='spk'&&r.spk)return['b'+Math.min(3,r.spk),'Streams far above the month’s typical one'];if(k=='jmp'&&r.jmp>=75)return['b1','A big jump; see whether chatters followed'];
+ if(k=='gap'&&r.gapz>=2||k=='odd'&&r.odd)return[k=='odd'?'r'+Math.min(3,r.odd):lvl(r.gapz),k=='odd'?'See this streamer’s page for which months':`Viewers grew in ${mname(r.gapm)}, chatters didn’t keep up`];if(k=='rs'&&r.rsz>=1.5)return[rcls(Math.min(3,r.rsz))+(r.worst?.has('rs')?' worst':''),'Fewer raids than streamers this size usually make'];if(k=='spk'&&r.spk)return['b'+Math.min(3,r.spk),'Streams far above the month’s typical one'];if(k=='jmp'&&r.jmp>=75)return['b1','A big jump; see whether chatters followed'];
  if(!(k in RED||ODD.includes(k)))return['',''];const z=score(r,k),d=Math.abs(z);if(d<1.5)return['',''];
  const up=k=='chg'?z<0:z>0,c=k in RED?(z*RED[k]>0?'r':'g'):'b';const e=c=='r'&&r.v<200?d-1:d;if(e<1.5)return['',''];const L=c=='r'?lev(e):Math.min(3,e<2.5?1:e<3.5?2:3),w=c=='r'&&r.worst?.has(k);return[c+L+(w?' worst':''),`${w?'The worst of all channels on these dates. ':''}${e<2.5?'Unusually':e<3.5?'Very':e<6?'Extremely':'Off the charts'} ${up?'high':'low'} for this many viewers`]};
 // stats that measure the same thing count once on a streamer's page
-const SIGNS=[['Viewers barely move during streams','viewers rise and fall naturally','fl'],['Nearly the same viewers every stream','viewers vary from stream to stream','stv stp'],['Few chatters','plenty of chatters','um um100 uh uv u ul'],['Slow chat','fast chat','h h100 quiet'],['People leave quickly','people stick around','stay'],['Raids bring far fewer viewers than they average','raids bring their usual viewers','ro']];
+const SIGNS=[['Viewers barely move during streams','viewers rise and fall naturally','fl'],['Nearly the same viewers every stream','viewers vary from stream to stream','stv stp'],['Few chatters','plenty of chatters','um um100 uh uv u ul'],['Slow chat for the viewers','fast chat','h100'],['Many silent minutes','chat is rarely silent','quiet'],['Many one-message accounts','few one-message accounts','one'],['Much of chat is the streamer or bots','chat is nearly all viewers','own'],['People leave quickly','people stick around','stay'],['Raids bring far fewer viewers than they average','raids bring their usual viewers','ro']];
 const typical=(r,k)=>{const n=N[k],y=n.a+n.b*Math.log(r.v);return PCT.includes(k)&&!RATIO.includes(k)?Math.sin(Math.max(0,y))**2:k=='fl'?1+Math.exp(y):Math.exp(y)};
-// One score per channel: the strength of each red sign added up. Signs about viewers against chat count in full, signs about
-// how people chat count half, because plenty of real communities spam or have a few very loud regulars. So does having
-// nearly the same viewers every stream: a loyal audience on a fixed schedule can look like that too.
-const CORE=['Viewers barely move during streams','Nearly the same viewers every stream','Few chatters','Slow chat','Viewers jumped, chatters didn’t follow','Viewers dropped, chatters didn’t'];
+// One score per channel: the strength of each red sign added up. W says how much each counts.
+const CORE=['Viewers barely move during streams','Nearly the same viewers every stream','Few chatters','Slow chat for the viewers','Many silent minutes','Viewers jumped, chatters didn’t follow','Viewers dropped, chatters didn’t'];
 // Lots of viewers with little chat is the clearest sign, so it counts the most. Small channels rarely bot, so the whole score
-// shrinks below 300 viewers (a third at 100) and grows a little above it (up to 1.3x at 1,000).
+// shrinks below 300 viewers (a fifth at 100) and grows a little above it (up to 1.3x at 1,000).
 const W={'Few chatters':1.5,'Viewers barely move during streams':1.25,'Nearly the same viewers every stream':1.25,'Viewers jumped, chatters didn’t follow':1.25,
- 'Slow chat':1,'Raids bring far fewer viewers than they average':1,'Viewers dropped, chatters didn’t':.75,'Rarely raids':.75,'Never seen raiding':.75,
- 'People leave quickly':.5},LN=Math.log;
-const sizew=v=>.33+.67*Math.min(1,Math.max(0,LN(v/100)/LN(3)))+.3*Math.min(1,Math.max(0,LN(v/300)/LN(10/3)));
-const judge=r=>{const{bad,good}=signs(r);r.bad=bad;r.good=good;r.sus=r.ns<3?null:sizew(r.v)*bad.reduce((t,b)=>t+Math.min(b[0],5)*(W[b[2]]??.5),0)};
-const RANKSTATS='v ns fl stv ro rs uh um100 h h100 quiet one sub stay vf gv gu raiders'.split(' ');
+ 'Slow chat for the viewers':1.5,'Many silent minutes':1.25,'Many one-message accounts':1,'Much of chat is the streamer or bots':1,'Viewers dropped, chatters didn’t':.75,
+ 'Raids bring far fewer viewers than they average':.3,'Rarely raids':.3,'Never seen raiding':.3,
+ 'People leave quickly':.5},LN=Math.log,worth=b=>Math.min(b[0],5)*(W[b[2]]??.5);
+const sizew=v=>.2+.8*Math.min(1,Math.max(0,LN(v/100)/LN(3)))+.3*Math.min(1,Math.max(0,LN(v/300)/LN(10/3)));
+const judge=r=>{const{bad,good}=signs(r);r.bad=bad.sort((a,b)=>worth(b)-worth(a));r.good=good;r.sus=r.ns<3?null:sizew(r.v)*bad.reduce((t,b)=>t+worth(b),0)};
+const RANKSTATS='v ns fl stv ro rs uh um100 h h100 quiet one own sub stay vf gv gu raiders'.split(' ');
 const podium=()=>{const L=R.filter(r=>r.sus>=3&&r.bad.some(b=>CORE.includes(b[2]))).sort((a,b)=>b.sus-a.sus).slice(0,20);
  $('podium').innerHTML=L.slice(0,5).map((r,i)=>`<li><a href="${link(r.id)}"><b>${i+1}. ${E(r.n)}</b><span class="${susc(r.sus)}">${r.sus.toFixed(1)}</span><small>${r.bad[0][2]}</small></a></li>`).join('')||'<li class="none">Nobody stands out on these dates.</li>';
  $('ranks').innerHTML=L.map((r,i)=>`<li><div class="who"><i>${i+1}</i><div><a href="${link(r.id)}">${E(r.n)}</a><small>${n0(r.v)} viewers, ${r.ns} streams</small></div><span class="${susc(r.sus)}">${r.sus.toFixed(1)}</span></div>
@@ -120,7 +120,7 @@ const signs=r=>{const bad=[],good=[];for(const[t,g,ks]of SIGNS){const q=ks.split
  // We only see raids on channels this site logs, so compare with how often streamers this size raid one of those.
  // Bots don't follow a raid, so people who rely on them tend not to raid at all. Strength: how unlikely this few would be by chance.
  const rate=N.raid?.[band(r.v)];r.rsz=0;if(r.rs!=null&&rate){const E=rate*r.ns;let p=0,t=Math.exp(-E);for(let i=0;i<=r.rs;i++){p+=t;t*=E/(i+1)}r.rsz=-Math.log(p);
-  if(r.rsz>=1.5)bad.push([r.rsz,rcls(r.rsz),r.rs?'Rarely raids':'Never seen raiding',`Raids seen: <b>${r.rs}</b> in ${r.ns} streams`,`Normal at this size: about ${E.toFixed(1)}`,'rs'])}
+  if(r.rsz>=1.5)bad.push([r.rsz,rcls(Math.min(3,r.rsz)),r.rs?'Rarely raids':'Never seen raiding',`Raids seen: <b>${r.rs}</b> in ${r.ns} streams`,`Normal at this size: about ${E.toFixed(1)}`,'rs'])}
  bad.sort((a,b)=>b[0]-a[0]);return{bad,good}};
 const sus=r=>{const{bad,good}=r;
  // same look as a card in the ranked list: every sign in a line, then the key numbers and every other red one as tiles
@@ -178,7 +178,7 @@ const group=list=>{const by={};for(const s of list)(by[s.login]??=[]).push(s);
   const rr=s.filter(x=>x.raid_out>0&&x.avg_viewers>=20).map(x=>x.raid_out/x.avg_viewers);
   Object.assign(r,{ro:rr.length>1?med(rr):null,rs:'raid_out' in s[0]?s.filter(x=>x.raid_out>0).length:null,fl:long.length>2?med(long):null,stv:wob('avg_viewers'),stp:wob('peak_viewers'),um:w('chatters_min'),pk:Math.max(...s.map(x=>x.busiest_min)),quiet:sum(s,'quiet_min')/M,msgs:A,hm:H,stay:sum(s,'stayed')/P,first:sum(s,'first_time')/P,fs:sum(s,'first_time')/s.length,vip:sum(s,'vips')/s.length,mod:sum(s,'mods')/s.length,
    rep:sum(s,'replies')/H,emo:sum(s,'emote_only')/H,len:sum(s,'chars')/H,subs:sum(s,'new_subs')/M*60,gifts:sum(s,'gifts')/M*60,bits:sum(s,'bits')/M*60,raids:sum(s,'raids'),raiders:sum(s,'raiders'),to:sum(s,'timeouts'),slen:M/60/s.length,lastd:s.reduce((t,x)=>x.day>t?x.day:t,'')});
-  r.um100=r.um/r.v*100;r.ul=r.u/r.slen;r.pr=r.p/r.v;r.vh=r.v*r.hrs;r.vf=r.fol?r.v/r.fol:null;
+  r.um100=r.um/r.v*100;r.own=r.bot+r.self;r.ul=r.u/r.slen;r.pr=r.p/r.v;r.vh=r.v*r.hrs;r.vf=r.fol?r.v/r.fol:null;
   r.pm=r.h*60/r.uh;r.chg=(r.h/r.c-1)*100;r.uv=r.uh/r.v;r.h100=r.h/r.v*100;
   r.s=s.map(x=>({id:x.id,d:x.day,m:x.minutes,v:x.avg_viewers,p:x.peak_viewers,c:x.messages/x.minutes,h:x.human/x.minutes,u:x.chatters,k:x.chatters_hour,g:x.other_game})).sort((x,y)=>x.d<y.d?1:-1);return r}).filter(r=>r.h>0&&r.uh>0&&r.v>0)};
 // Theil-Sen line on a log-log scale: a few extreme channels can't bend it
