@@ -3,7 +3,7 @@
 <title>StreamChatters</title>
 <meta name="description" content="Average viewers, chat speed and unique chatters for VRChat streamers on Twitch, with bots and the streamer removed, for any dates you pick.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=44"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
+<link rel="stylesheet" href="assets/style.css?v=45"><script>try{if(localStorage.theme=="light")document.documentElement.dataset.theme="light"}catch{}</script></head><body><main>
 <header><div><a class="brand" href="#">StreamChatters</a><span class="dim s" id="sub">VRChat streamers on Twitch: chat compared with viewers</span></div>
 <div class="r"><span class="dim s" id="upd"></span><button id="theme" title="Switch between dark and light">Light</button></div></header>
 <p id="part" class="s" hidden></p><div class="top"><aside><details class="cal" id="cald" open><summary><span id="rng" aria-live="polite">Dates</span><span class="chg"></span></summary>
@@ -42,7 +42,7 @@
 <div id="chart" hidden><div class="bar"><div class="seg" role="group" aria-label="Chart measure"><button id="mu" aria-pressed="true">Unique chatters per hour</button><button id="mh" aria-pressed="false">Human chats per minute</button></div></div>
 <div id="plot"><svg id="svg" role="img" aria-label="Scatter chart of average viewers against chat activity, also in the table"></svg><div id="tip" class="tip"></div></div>
 <div class="key"><span><i style="background:var(--bad)"></i>Well below normal</span><span><i style="background:var(--mid)"></i>Normal</span><span><i style="background:var(--good)"></i>Well above normal</span><span>Line: typical channel at that size</span></div></div>
-<section id="ranked" hidden><h2 id="rankn"></h2><p class="s dim">Ranked by sus score: every red sign’s strength, compared with channels of the same size, weighed by how directly it points at fake viewers. Strongest: few chatters and slow chat for the viewers (1.5×). Then many silent minutes, viewers that barely move during a stream, the same viewers every stream, and viewers jumping while chatters didn’t (1.25×). Then many one-message accounts and chat that is mostly the streamer or bots (1×). Viewers dropping while chatters didn’t counts 0.75×, people leaving quickly 0.5×, and rare or small raids only 0.3×. Lots of messages per chatter, repeated messages, followers and subscribers don’t count: that’s just a different crowd. Scores shrink for channels under 300 viewers and grow a little above. Needs at least 3 streams and a score of 3. High scores can have innocent causes, so watch a stream before deciding anything.</p><ol id="ranks"></ol></section>
+<section id="ranked" hidden><h2 id="rankn"></h2><p class="s dim">Ranked by sus score: every red sign’s strength, compared with channels of the same size, weighed by how directly it points at fake viewers. Strongest: few chatters and slow chat for the viewers, and viewers that outgrew chat over the months (1.5×). Then many silent minutes, viewers that barely move during a stream, the same viewers every stream, and viewers jumping while chatters didn’t (1.25×). Then many one-message accounts and chat that is mostly the streamer or bots (1×). Viewers dropping while chatters didn’t counts 0.75×, people leaving quickly 0.5×, and rare or small raids only 0.3×. Lots of messages per chatter, repeated messages, followers and subscribers don’t count: that’s just a different crowd. Scores shrink for channels under 300 viewers and grow a little above. Needs at least 3 streams and a score of 3. High scores can have innocent causes, so watch a stream before deciding anything.</p><ol id="ranks"></ol></section>
 </div>
 <div id="person" hidden><a id="back" href="#">← All channels</a><h1 id="pname"></h1><p class="s"><a id="ptw"></a><span id="pinfo" class="dim"></span></p>
 <p id="psum" class="s dim"></p><div id="tiles"></div>
@@ -61,5 +61,5 @@
 <footer class="s dim">Odd numbers aren’t proof of viewbotting. Not affiliated with Twitch or VRChat. <a href="https://github.com/SepiHub/StreamChatters">Source and data</a></footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.min.js" integrity="sha512-laAM/mJRoxfgUSDOnpAVE3GGgawvUZ8wQU79lX5sT55mdIKhmc5mOEIy5HcJSAy4K78sQs29wJAr+3GMQUAuMg==" crossorigin="anonymous"></script>
-<script src="assets/app.js?v=44"></script>
+<script src="assets/app.js?v=45"></script>
 </body></html>
