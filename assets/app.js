@@ -130,8 +130,9 @@ const sus=r=>{const{bad,good}=r;
  $('fine').textContent=(r.ns<3?`Based on only ${r.ns} ${r.ns==1?'stream':'streams'}, so don’t read much into it.`:'')};
 const START=new Set(G.map(g=>g[1][0][0])),kc=c=>`k-${c[0]}${TEXT.includes(c[0])?' l':''}${START.has(c[0])?' gs':''}`;
 const table=()=>{pick();
- $('h').innerHTML=COLS.map(c=>`<th scope="col" class="${kc(c)}"${c[0]==key?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${c[0]}" title="${E(c[3]||'')}">${c[1]}${c[0]==key?(dir>0?' ↑':' ↓'):''}</button></th>`).join('');
- $('b').innerHTML=vis.map(r=>`<tr>${COLS.map((c,i)=>i?(([s,t])=>`<td class="${kc(c)} ${s}"${t?` title="${t}"`:''}>${c[2](r)}</td>`)(shade(r,c[0])):`<td><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${COLS.length}" ><span class="none">${R.length?'No channel matches.':'No streams on these dates.'}</span></td></tr>`;
+ const sb=k=>`<button data-k="${k}" title="Overall sus ranking among all channels on these dates">Sus rank${k==key?(dir>0?' ↑':' ↓'):''}</button>`;
+ $('h').innerHTML=COLS.map((c,i)=>!i?`<th scope="col" class="${kc(c)}"${key=='rk'||key=='n'?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><div class="nmh">${sb('rk')}<button data-k="n">Channel${key=='n'?(dir>0?' ↑':' ↓'):''}</button></div></th>`:`<th scope="col" class="${kc(c)}"${c[0]==key?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${c[0]}" title="${E(c[3]||'')}">${c[1]}${c[0]==key?(dir>0?' ↑':' ↓'):''}</button></th>`).join('');
+ $('b').innerHTML=vis.map(r=>`<tr>${COLS.map((c,i)=>i?(([s,t])=>`<td class="${kc(c)} ${s}"${t?` title="${t}"`:''}>${c[2](r)}</td>`)(shade(r,c[0])):`<td><span class="rk ${susc(r.sus)}" title="${r.rk?'Sus rank #'+r.rk:'Not ranked: fewer than 3 streams'}">${r.rk?'#'+r.rk:'–'}</span><a class="nm" href="${link(r.id)}">${c[2](r)}</a></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${COLS.length}" ><span class="none">${R.length?'No channel matches.':'No streams on these dates.'}</span></td></tr>`;
  $('cnt').textContent=vis.length<R.length?`Showing ${vis.length} of ${R.length} channels.`:'';
  if(!$('chart').hidden)draw()};
 $('pmore').onclick=()=>$('ranked').scrollIntoView();
@@ -162,7 +163,7 @@ const draw=()=>{if($('chart').hidden)return;if(!R.length){$('svg').innerHTML='<t
 $('svg').onpointermove=e=>{const b=$('svg').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let k,d=24;for(const p of pts){const q=Math.hypot(p[0]-x,p[1]-y);if(q<d)d=q,k=p}const t=$('tip');if(!k){t.style.display='none';return}const r=near=k[2];t.innerHTML=`<b>${E(r.n)}</b><br>${n0(r.v)} average viewers<br>${n0(r.uh)} unique chatters an hour (${sg(r.xu)} vs normal)<br>${f1(r.h)} human chats/min (${sg(r.xh)})`;t.style.display='block';t.style.left=Math.max(0,Math.min(k[0]+12,b.width-t.offsetWidth))+'px';t.style.top=Math.max(0,k[1]-t.offsetHeight-10)+'px'};
 $('svg').onpointerleave=()=>$('tip').style.display='none';
 $('svg').onclick=e=>{$('svg').onpointermove(e);if($('tip').style.display!='none'&&near)location.hash=link(near.id)};
-$('h').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==key)dir=-dir;else{key=k;dir=['n','pat','lang','xu','xh','uv','chg','h100','um100','gap'].includes(k)?1:-1}table();$('h').querySelector(`[data-k=${k}]`).focus()};
+$('h').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==key)dir=-dir;else{key=k;dir=['rk','n','pat','lang','xu','xh','uv','chg','h100','um100','gap'].includes(k)?1:-1}table();$('h').querySelector(`[data-k=${k}]`).focus()};
 for(const i of ['q','pat','lang'])$(i).oninput=table;
 for(const [i,k] of [['mu','uh'],['mh','h']])$(i).onclick=()=>{m=k;$('mu').ariaPressed=k=='uh';$('mh').ariaPressed=k=='h';draw()};
 $('copy').onclick=async()=>{const q=v=>typeof v=='number'?+v.toFixed(4):`"${String(v??'').replace(/"/g,'""')}"`,t=[COLS.map(c=>q(c[1])).join(),...vis.map(r=>COLS.map(c=>q(r[c[0]])).join())].join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy as CSV',1800)};
@@ -209,7 +210,7 @@ let RK={};
 const rankOf=(r,k)=>{if(!RK[k]){const v=x=>k=='rs'?x.rsz:k in RED?score(x,k)*RED[k]:x[k],q=R.filter(x=>x[k]!=null&&(k!='rs'||x.rsz!=null)).sort((a,b)=>v(b)-v(a));RK[k]=new Map(q.map((x,i)=>[x,i+1]));RK[k].n=q.length}
  const i=RK[k].get(r);return i?`#${i} ${k in RED||k=='rs'?'most sus':'highest'} of ${RK[k].n}`:''};
 const tile=(r,k,t0)=>{const d=C.find(c=>c[0]==k),[s,t]=shade(r,k);return`<div class="${s}" title="${t||t0||d[3]}"><dt>${d[1]}</dt><dd>${d[2](r)}</dd><small>${rankOf(r,k)}</small></div>`};
-const markWorst=rows=>{RK={};for(const r of rows)r.worst=new Set();for(const k of Object.keys(RED)){if(SAME[k])continue;let b=null,bz=2.5;for(const r of rows){if(r.ns<3)continue;const z=score(r,k)*RED[k];if(z>bz){bz=z;b=r}}b?.worst.add(k)}
+const markWorst=rows=>{RK={};rows.filter(r=>r.sus!=null).sort((a,b)=>b.sus-a.sus).forEach((r,i)=>r.rk=i+1);for(const r of rows)r.worst=new Set();for(const k of Object.keys(RED)){if(SAME[k])continue;let b=null,bz=2.5;for(const r of rows){if(r.ns<3)continue;const z=score(r,k)*RED[k];if(z>bz){bz=z;b=r}}b?.worst.add(k)}
  for(const r of rows)if(r.rsz>=2.5&&!rows.some(o=>o.rsz>r.rsz))r.worst.add('rs')};
 const apply=()=>{R=rate(group(S.filter(s=>s.day>=from&&s.day<=to)));markWorst(R);
  $('lead').textContent=`${n0(R.length)} channels, ${n0(R.reduce((t,r)=>t+r.ns,0))} streams, ${n0(sum(S.filter(s=>s.day>=from&&s.day<=to),'messages'))} messages. Click a name for details.`;
@@ -237,7 +238,10 @@ const route=()=>{let d='',w='';for(const p of decodeURIComponent(location.hash.s
 // minute-by-minute viewer graphs live on other sites that don't allow copying them, so each stream links there
 const graph=(id,s)=>`https://twitchtracker.com/${id}/streams/${s}`;
 const files={};let ps=[],bs=[];
-const person=()=>{const id=who,c=CH[id],r=R.find(x=>x.id==id);$('pname').textContent=c.name;$('back').href=span()?'#'+span():'#';
+const person=()=>{const id=who,c=CH[id],r=R.find(x=>x.id==id);$('pname').textContent=c.name;
+ {const q=R.filter(x=>x.sus!=null).sort((a,b)=>b.sus-a.sus),i=r?q.indexOf(r):-1,b=document.createElement('span');b.id='prank';
+  if(i>=0){b.className=susc(r.sus)||'none';b.textContent=`#${i+1} most sus of ${q.length}`;b.title=`Sus score ${r.sus.toFixed(1)}. Ranked among all channels with 3 or more streams on these dates.`}
+  else{b.className='none';b.textContent='Not ranked: fewer than 3 streams'}$('pname').append(b)}$('back').href=span()?'#'+span():'#';
  $('ptw').href='https://www.twitch.tv/'+id;$('ptw').textContent='twitch.tv/'+id;
  $('pinfo').textContent=` · ${c.language} · ${n0(c.followers||0)} followers`;
  ps=S.filter(s=>s.login==id&&s.day>=from&&s.day<=to);$('pbody').hidden=!r;

@@ -99,3 +99,7 @@ header .brand,#upd{white-space:nowrap}@container(max-width:520px){#top b{width:5
 .wst{font-style:normal;font-size:12px;font-weight:700;padding:1px 6px;border-radius:5px;background:#e0342c;color:#fff;margin-left:4px}
 #legend i.worst{box-shadow:inset 0 0 0 2px #ff8a80;border-radius:4px;margin-left:4px}
 #legend i[class^="r"]:not(.worst){width:10px}
+#prank{display:inline-block;vertical-align:middle;margin-left:14px;padding:3px 10px;border-radius:7px;font:600 15px/1.4 Inter,system-ui,sans-serif;background:color-mix(in srgb,var(--t,transparent 0%),var(--soft))}#prank.none{color:var(--dim)}
+#t .nmh{display:flex;gap:10px;align-items:end}#t .nmh button{white-space:nowrap}#t .rk{display:inline-block;min-width:38px;margin-right:8px;padding:1px 6px;border-radius:5px;font-size:13px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;color:var(--dim);background:color-mix(in srgb,var(--t,transparent 0%),var(--bg))}#t .rk[class*=" r"]{color:var(--ink)}
+#t>tbody>tr>td:first-child{white-space:nowrap}
+@media(min-width:601px){#t a.nm{display:inline-block;vertical-align:middle}#t .rk{vertical-align:middle}}
